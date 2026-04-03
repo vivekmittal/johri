@@ -1,0 +1,55 @@
+export type MetalType = 'GOLD' | 'SILVER' | 'PLATINUM' | 'DIAMOND';
+
+export interface MetalComponent {
+  metal: MetalType;
+  karat?: number;          // for GOLD (22, 18, 14, etc.)
+  purity?: number;         // for PLATINUM (0-1 or percentage)
+  clarity?: string;        // for DIAMOND (VVS, VS, SI, etc.)
+  weight_grams?: number;   // for GOLD, SILVER, PLATINUM
+  weight_carats?: number;  // for DIAMOND
+}
+
+export interface Article {
+  id: string;
+  name: string;
+  type: string[];          // pendant, chain, earrings, ring, coin, bracelet, bangle
+  purchase_date: string;   // YYYY-MM-DD
+  purchase_price: number;  // INR
+  metals: MetalComponent[];
+  photo?: string;
+  notes?: string;
+}
+
+export interface PriceEntry {
+  date: Date;
+  metal: string;
+  price: number;           // INR per gram (or per carat for DIAMOND)
+  currency: string;
+}
+
+export interface ArticleWithValue extends Article {
+  current_value: number;
+  gain_loss: number;
+  gain_loss_pct: number;
+}
+
+export interface ValuePoint {
+  date: string;
+  value: number;
+}
+
+export interface MetalDistribution {
+  metal: string;
+  value: number;
+  percentage: number;
+}
+
+export interface DashboardSummary {
+  total_invested: number;
+  current_value: number;
+  total_gain_loss: number;
+  total_gain_loss_pct: number;
+  xirr: number | null;
+  metal_distribution: MetalDistribution[];
+  networth_history: ValuePoint[];
+}

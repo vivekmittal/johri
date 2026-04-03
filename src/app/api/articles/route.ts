@@ -1,0 +1,38 @@
+import { NextResponse } from 'next/server';
+import { getArticles, getPriceHistory } from '@/lib/data';
+import { getLatestPrices, getArticleValue } from '@/lib/calculator';
+import { ArticleWithValue } from '@/types';
+
+export async function GET() {
+  try {
+    const [articles, priceHistory] = await Promise.all([
+      getArticles(),
+      getPriceHistory(),
+    ]);
+
+    const latestPrices = getLatestPrices(priceHistory);
+
+    const articlesWithValue: ArticleWithValue[] = articles.map((article) => {
+      const current_value = Math.round(getArticleValue(article, latestPrices));
+      const gain_loss = current_value - article.purchase_price;
+      const gain_loss_pct =
+        article.purchase_price > 0
+          ? Math.round((gain_loss / article.purchase_price) * 10000) / 100
+          : 0;
+      return {
+        ...article,
+        current_value,
+        gain_loss,
+        gain_loss_pct,
+      };
+    });
+
+    return NextResponse.json(articlesWithValue);
+  } catch (error) {
+    console.error('Error in /api/articles:', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch articles' },
+      { status: 500 }
+    );
+  }
+}
