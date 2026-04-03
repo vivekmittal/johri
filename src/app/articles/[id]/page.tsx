@@ -1,17 +1,19 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArticleWithValue, ValuePoint } from '@/types';
+import { ArticleWithValue, ValuePoint, MetalValuePoint, MetalCurrentValue } from '@/types';
 import Header from '@/components/layout/Header';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
-import ArticleValueChart from '@/components/articles/ArticleValueChart';
+import ArticleMetalChart from '@/components/articles/ArticleMetalChart';
 import ArticleDetailActions from '@/components/articles/ArticleDetailActions';
 import { formatINR, formatPct } from '@/lib/format';
 
 interface ArticleDetailResponse {
   article: ArticleWithValue;
   history: ValuePoint[];
+  metalHistory: MetalValuePoint[];
+  metalValues: MetalCurrentValue[];
 }
 
 async function getArticleDetail(id: string): Promise<ArticleDetailResponse | null> {
@@ -62,7 +64,7 @@ export default async function ArticleDetailPage({
     notFound();
   }
 
-  const { article, history } = data;
+  const { article, metalHistory, metalValues } = data;
   const isPositive = article.gain_loss >= 0;
 
   return (
@@ -199,19 +201,35 @@ export default async function ArticleDetailPage({
                 <tr style={{ borderBottom: '1px solid var(--border)' }}>
                   <th className="pb-2 text-left font-medium text-xs" style={{ color: 'var(--text-secondary)' }}>Metal</th>
                   <th className="pb-2 text-right font-medium text-xs" style={{ color: 'var(--text-secondary)' }}>Spec</th>
+                  <th className="pb-2 text-right font-medium text-xs" style={{ color: 'var(--text-secondary)' }}>Paid</th>
+                  <th className="pb-2 text-right font-medium text-xs" style={{ color: 'var(--text-secondary)' }}>Now</th>
+                  <th className="pb-2 text-right font-medium text-xs" style={{ color: 'var(--text-secondary)' }}>+/−</th>
                 </tr>
               </thead>
               <tbody>
-                {article.metals.map((m, i) => (
-                  <tr key={i} style={{ borderBottom: i < article.metals.length - 1 ? '1px solid var(--border)' : 'none' }}>
-                    <td className="py-2" style={{ color: 'var(--text-primary)' }}>
-                      {METAL_LABELS[m.metal] || m.metal}
-                    </td>
-                    <td className="py-2 text-right text-xs" style={{ color: 'var(--text-secondary)' }}>
-                      {metalDescription(m)}
-                    </td>
-                  </tr>
-                ))}
+                {article.metals.map((m, i) => {
+                  const mv = metalValues[i];
+                  const isPos = mv ? mv.gain_loss >= 0 : true;
+                  return (
+                    <tr key={i} style={{ borderBottom: i < article.metals.length - 1 ? '1px solid var(--border)' : 'none' }}>
+                      <td className="py-2" style={{ color: 'var(--text-primary)' }}>
+                        {METAL_LABELS[m.metal] || m.metal}
+                      </td>
+                      <td className="py-2 text-right text-xs" style={{ color: 'var(--text-secondary)' }}>
+                        {metalDescription(m)}
+                      </td>
+                      <td className="py-2 text-right text-xs" style={{ color: 'var(--text-secondary)' }}>
+                        {mv?.purchase_price ? formatINR(mv.purchase_price) : '—'}
+                      </td>
+                      <td className="py-2 text-right text-xs font-medium" style={{ color: 'var(--gold)' }}>
+                        {mv ? <span title={`${mv.pct}% of total`}>{formatINR(mv.value)}</span> : '—'}
+                      </td>
+                      <td className="py-2 text-right text-xs font-medium" style={{ color: isPos ? 'var(--green)' : 'var(--red)' }}>
+                        {mv?.purchase_price ? formatPct(mv.gain_loss_pct) : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </Card>
@@ -253,12 +271,17 @@ export default async function ArticleDetailPage({
             </Card>
           </div>
 
-          {/* Value chart */}
+          {/* Per-metal value chart */}
           <Card>
-            <h2 className="text-sm font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>
+            <h2 className="text-sm font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
               Value Over Time
             </h2>
-            <ArticleValueChart data={history} purchasePrice={article.purchase_price} />
+            {article.metals.length > 1 && (
+              <p className="text-xs mb-3" style={{ color: 'var(--text-secondary)' }}>
+                Each line shows one metal component&apos;s contribution
+              </p>
+            )}
+            <ArticleMetalChart data={metalHistory} purchasePrice={article.purchase_price} />
           </Card>
         </div>
       </div>

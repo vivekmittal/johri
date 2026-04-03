@@ -3,10 +3,10 @@ name: Platinum Bracelet
 type:
   - bracelet
 purchase_date: "2024-09-10"
-purchase_price: 55000
+location: "Locker A"
 metals:
   - metal: PLATINUM
     purity: 95
     weight_grams: 14.0
-location: "Locker A"
+    purchase_price: 55000
 notes: "950 platinum bracelet with engraving"

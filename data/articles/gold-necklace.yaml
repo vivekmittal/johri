@@ -4,10 +4,10 @@ type:
   - chain
   - pendant
 purchase_date: "2024-03-15"
-purchase_price: 85000
+location: "Locker A"
 metals:
   - metal: GOLD
     karat: 22
     weight_grams: 15.5
-location: "Locker A"
+    purchase_price: 85000
 notes: "Family heirloom style necklace"

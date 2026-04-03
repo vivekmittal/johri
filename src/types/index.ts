@@ -2,11 +2,12 @@ export type MetalType = 'GOLD' | 'SILVER' | 'PLATINUM' | 'DIAMOND';
 
 export interface MetalComponent {
   metal: MetalType;
-  karat?: number;          // for GOLD (22, 18, 14, etc.)
-  purity?: number;         // for PLATINUM (0-1 or percentage)
-  clarity?: string;        // for DIAMOND (VVS, VS, SI, etc.)
-  weight_grams?: number;   // for GOLD, SILVER, PLATINUM
-  weight_carats?: number;  // for DIAMOND
+  karat?: number;           // for GOLD (22, 18, 14, etc.)
+  purity?: number;          // for PLATINUM (0-1 or percentage)
+  clarity?: string;         // for DIAMOND (VVS, VS, SI, etc.)
+  weight_grams?: number;    // for GOLD, SILVER, PLATINUM
+  weight_carats?: number;   // for DIAMOND
+  purchase_price?: number;  // amount paid for this metal component (INR)
 }
 
 export interface Article {
@@ -41,6 +42,24 @@ export interface ArticleWithValue extends Article {
 export interface ValuePoint {
   date: string;
   value: number;
+}
+
+// One point in the per-metal history chart.
+// Keys are metal names (GOLD, DIAMOND, etc.) plus 'date' and 'total'.
+export interface MetalValuePoint {
+  date: string;
+  total: number;
+  [metal: string]: number | string;
+}
+
+export interface MetalCurrentValue {
+  metal: string;
+  label: string;
+  purchase_price: number;   // what was paid for this component
+  value: number;            // current market value
+  gain_loss: number;
+  gain_loss_pct: number;
+  pct: number;              // % share of article's current total
 }
 
 export interface MetalDistribution {

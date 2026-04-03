@@ -1,4 +1,4 @@
-import { Article, MetalComponent, PriceEntry, ValuePoint, MetalDistribution } from '@/types';
+import { Article, MetalComponent, PriceEntry, ValuePoint, MetalDistribution, MetalValuePoint, MetalCurrentValue } from '@/types';
 
 /**
  * Returns the most recent price for each metal from the full price history.
@@ -211,4 +211,71 @@ export function computeArticleValueHistory(
       value: Math.round(value),
     };
   });
+}
+
+/**
+ * Per-metal value history for an article.
+ * Returns one point per price-change date with a value for each metal component.
+ * Metals with missing prices on a given date carry forward the last known value.
+ */
+export function computeArticleMetalValueHistory(
+  article: Article,
+  priceHistory: PriceEntry[]
+): MetalValuePoint[] {
+  const purchaseDate = new Date(article.purchase_date);
+  const uniqueDates = Array.from(
+    new Set(priceHistory.map((e) => e.date.getTime()))
+  )
+    .sort((a, b) => a - b)
+    .map((t) => new Date(t))
+    .filter((d) => d >= purchaseDate);
+
+  return uniqueDates.map((date) => {
+    const prices = getPricesAsOf(priceHistory, date);
+    const point: MetalValuePoint = { date: date.toISOString().split('T')[0], total: 0 };
+    for (const metal of article.metals) {
+      const val = Math.round(getMetalValue(metal, prices));
+      const key = metalLabel(metal);
+      point[key] = (point[key] as number ?? 0) + val;
+      point.total += val;
+    }
+    return point;
+  });
+}
+
+/**
+ * Current value breakdown per metal component, including per-metal gain/loss.
+ */
+export function computeArticleMetalValues(
+  article: Article,
+  prices: Map<string, number>
+): MetalCurrentValue[] {
+  const total = getArticleValue(article, prices);
+  return article.metals.map((m) => {
+    const value = Math.round(getMetalValue(m, prices));
+    const purchase_price = m.purchase_price ?? 0;
+    const gain_loss = value - purchase_price;
+    const gain_loss_pct = purchase_price > 0
+      ? Math.round((gain_loss / purchase_price) * 10000) / 100
+      : 0;
+    return {
+      metal: m.metal,
+      label: metalLabel(m),
+      purchase_price,
+      value,
+      gain_loss,
+      gain_loss_pct,
+      pct: total > 0 ? Math.round((value / total) * 1000) / 10 : 0,
+    };
+  });
+}
+
+function metalLabel(m: MetalComponent): string {
+  switch (m.metal) {
+    case 'GOLD':     return `Gold ${m.karat ?? 24}K`;
+    case 'SILVER':   return 'Silver';
+    case 'PLATINUM': return `Platinum ${m.purity ?? ''}%`.trim();
+    case 'DIAMOND':  return m.clarity ? `Diamond (${m.clarity})` : 'Diamond';
+    default:         return m.metal;
+  }
 }

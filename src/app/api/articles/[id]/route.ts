@@ -4,6 +4,8 @@ import {
   getLatestPrices,
   getArticleValue,
   computeArticleValueHistory,
+  computeArticleMetalValueHistory,
+  computeArticleMetalValues,
 } from '@/lib/calculator';
 import { ArticleWithValue } from '@/types';
 
@@ -38,8 +40,10 @@ export async function GET(
     };
 
     const history = computeArticleValueHistory(article, priceHistory);
+    const metalHistory = computeArticleMetalValueHistory(article, priceHistory);
+    const metalValues = computeArticleMetalValues(article, latestPrices);
 
-    return NextResponse.json({ article: articleWithValue, history });
+    return NextResponse.json({ article: articleWithValue, history, metalHistory, metalValues });
   } catch (error) {
     console.error(`Error in /api/articles/${id}:`, error);
     return NextResponse.json(

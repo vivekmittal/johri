@@ -38,9 +38,6 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
   const [name, setName] = useState(article?.name ?? '');
   const [types, setTypes] = useState<string[]>(article?.type ?? []);
   const [purchaseDate, setPurchaseDate] = useState(article?.purchase_date ?? '');
-  const [purchasePrice, setPurchasePrice] = useState<string>(
-    article?.purchase_price != null ? String(article.purchase_price) : ''
-  );
   const [location, setLocation] = useState(article?.location ?? '');
   const [notes, setNotes] = useState(article?.notes ?? '');
   const [metals, setMetals] = useState<MetalRow[]>(() => {
@@ -131,7 +128,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
         name: name.trim(),
         type: types,
         purchase_date: purchaseDate,
-        purchase_price: parseFloat(purchasePrice) || 0,
+        purchase_price: cleanMetals.reduce((s, m) => s + (m.purchase_price ?? 0), 0),
         location: location.trim() || undefined,
         notes: notes.trim() || undefined,
         metals: cleanMetals,
@@ -168,7 +165,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
     } finally {
       setSaving(false);
     }
-  }, [name, types, purchaseDate, purchasePrice, location, notes, metals, photoFilename, photoRemoved, invoiceFilename, article, isEdit, onSave]);
+  }, [name, types, purchaseDate, location, notes, metals, photoFilename, photoRemoved, invoiceFilename, article, isEdit, onSave]);
 
   const handleInvoiceUpload = useCallback(async (file: File) => {
     setInvoiceUploading(true);
@@ -265,34 +262,18 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
             </div>
           </div>
 
-          {/* Purchase Date + Price */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-                Purchase Date
-              </label>
-              <input
-                type="date"
-                value={purchaseDate}
-                onChange={(e) => setPurchaseDate(e.target.value)}
-                className={inputClass}
-                style={inputStyle}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-                Purchase Price (INR)
-              </label>
-              <input
-                type="number"
-                value={purchasePrice}
-                onChange={(e) => setPurchasePrice(e.target.value)}
-                placeholder="0"
-                min="0"
-                className={inputClass}
-                style={inputStyle}
-              />
-            </div>
+          {/* Purchase Date */}
+          <div>
+            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+              Purchase Date
+            </label>
+            <input
+              type="date"
+              value={purchaseDate}
+              onChange={(e) => setPurchaseDate(e.target.value)}
+              className={inputClass}
+              style={inputStyle}
+            />
           </div>
 
           {/* Location */}
@@ -462,9 +443,37 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                       </div>
                     </div>
                   )}
+
+                  {/* Purchase price for this metal */}
+                  <div>
+                    <label className="block text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>
+                      Amount Paid (INR)
+                    </label>
+                    <input
+                      type="number"
+                      value={metal.purchase_price ?? ''}
+                      onChange={(e) => updateMetal(metal._id, { purchase_price: parseFloat(e.target.value) || 0 })}
+                      placeholder="0"
+                      min="0"
+                      className={inputClass}
+                      style={inputStyle}
+                    />
+                  </div>
                 </div>
               ))}
             </div>
+
+            {/* Derived total */}
+            {metals.length > 0 && (
+              <div className="flex justify-end mt-2">
+                <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  Total paid:&nbsp;
+                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    ₹{metals.reduce((s, m) => s + (m.purchase_price ?? 0), 0).toLocaleString('en-IN')}
+                  </span>
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Photo */}

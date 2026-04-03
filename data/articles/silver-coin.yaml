@@ -3,9 +3,9 @@ name: Silver Coin (10g)
 type:
   - coin
 purchase_date: "2024-06-01"
-purchase_price: 1200
+location: "Locker B"
 metals:
   - metal: SILVER
     weight_grams: 10
-location: "Locker B"
+    purchase_price: 1200
 notes: "999 purity silver coin, bought as investment"

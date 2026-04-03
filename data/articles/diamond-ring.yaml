@@ -3,15 +3,16 @@ name: Diamond Solitaire Ring
 type:
   - ring
 purchase_date: '2023-12-20'
-purchase_price: 120000
 location: Wearing
 notes: Engagement ring
 metals:
   - metal: GOLD
     karat: 18
     weight_grams: 4.2
+    purchase_price: 25000
   - metal: DIAMOND
     clarity: VVS
     weight_carats: 0.5
+    purchase_price: 95000
 photo: diamond-solitaire-ring.jpg
 invoice: diamond-solitaire-ring.jpg

@@ -1,15 +1,23 @@
 import yaml from 'js-yaml';
-import { Article, PriceEntry } from '@/types';
+import { Article, MetalComponent, PriceEntry } from '@/types';
 
 export function parseArticle(content: string, filename: string): Article {
   const data = yaml.load(content) as Record<string, unknown>;
+  const metals = (data.metals as MetalComponent[]) || [];
+
+  // Derive total purchase_price from metals if they have individual prices,
+  // otherwise fall back to the top-level purchase_price field.
+  const metalTotal = metals.reduce((s, m) => s + (m.purchase_price ?? 0), 0);
+  const topLevel = data.purchase_price as number | undefined;
+  const purchase_price = metalTotal > 0 ? metalTotal : (topLevel ?? 0);
+
   return {
-    id: (data.id as string) || filename.replace('.yaml', ''),
+    id: (data.id as string) || filename.replace('.yaml', '').replace('.yml', ''),
     name: data.name as string,
     type: Array.isArray(data.type) ? (data.type as string[]) : [data.type as string],
     purchase_date: String(data.purchase_date),
-    purchase_price: data.purchase_price as number,
-    metals: (data.metals as Article['metals']) || [],
+    purchase_price,
+    metals,
     photo: data.photo as string | undefined,
     location: data.location as string | undefined,
     invoice: 'invoice' in data ? (data.invoice as string | null) : undefined,
@@ -23,7 +31,6 @@ export function parsePricesLedger(content: string): PriceEntry[] {
   return lines
     .map((line) => {
       const parts = line.trim().split(/\s+/);
-      // P date time metal price currency
       const [, date, time, metal, price, currency] = parts;
       return {
         date: new Date(`${date.replace(/\//g, '-')}T${time}`),
