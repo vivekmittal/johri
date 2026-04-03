@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getArticleById, getPriceHistory } from '@/lib/data';
+import { getArticleById, getPriceHistory, writeArticle, deleteArticle } from '@/lib/data';
 import {
   getLatestPrices,
   getArticleValue,
@@ -45,5 +45,32 @@ export async function GET(
       { error: 'Failed to fetch article' },
       { status: 500 }
     );
+  }
+}
+
+export async function PUT(request: Request, { params }: { params: { id: string } }) {
+  try {
+    const { article, photoBase64 } = await request.json();
+    const toSave = { ...article, id: params.id };
+    const saved = await writeArticle(toSave, photoBase64 || undefined);
+    const priceHistory = await getPriceHistory();
+    const latestPrices = getLatestPrices(priceHistory);
+    const current_value = Math.round(getArticleValue(saved, latestPrices));
+    const gain_loss = current_value - saved.purchase_price;
+    const gain_loss_pct = saved.purchase_price > 0 ? Math.round((gain_loss / saved.purchase_price) * 10000) / 100 : 0;
+    return NextResponse.json({ ...saved, current_value, gain_loss, gain_loss_pct });
+  } catch (error) {
+    console.error('Error updating article:', error);
+    return NextResponse.json({ error: 'Failed to update article' }, { status: 500 });
+  }
+}
+
+export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+  try {
+    await deleteArticle(params.id);
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error('Error deleting article:', error);
+    return NextResponse.json({ error: 'Failed to delete article' }, { status: 500 });
   }
 }

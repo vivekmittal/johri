@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getArticles, getPriceHistory } from '@/lib/data';
+import { getArticles, getPriceHistory, writeArticle } from '@/lib/data';
 import { getLatestPrices, getArticleValue } from '@/lib/calculator';
 import { ArticleWithValue } from '@/types';
 
@@ -34,5 +34,21 @@ export async function GET() {
       { error: 'Failed to fetch articles' },
       { status: 500 }
     );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const { article, photoBase64 } = await request.json();
+    const saved = await writeArticle(article, photoBase64);
+    const priceHistory = await getPriceHistory();
+    const latestPrices = getLatestPrices(priceHistory);
+    const current_value = Math.round(getArticleValue(saved, latestPrices));
+    const gain_loss = current_value - saved.purchase_price;
+    const gain_loss_pct = saved.purchase_price > 0 ? Math.round((gain_loss / saved.purchase_price) * 10000) / 100 : 0;
+    return NextResponse.json({ ...saved, current_value, gain_loss, gain_loss_pct }, { status: 201 });
+  } catch (error) {
+    console.error('Error creating article:', error);
+    return NextResponse.json({ error: 'Failed to create article' }, { status: 500 });
   }
 }

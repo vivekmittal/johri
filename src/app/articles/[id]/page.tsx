@@ -6,6 +6,7 @@ import Header from '@/components/layout/Header';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import ArticleValueChart from '@/components/articles/ArticleValueChart';
+import ArticleDetailActions from '@/components/articles/ArticleDetailActions';
 import { formatINR, formatPct } from '@/lib/format';
 
 interface ArticleDetailResponse {
@@ -77,7 +78,10 @@ export default async function ArticleDetailPage({
         Back to Articles
       </Link>
 
-      <Header title={article.name} />
+      <div className="flex items-start justify-between gap-4 mb-4">
+        <Header title={article.name} />
+        <ArticleDetailActions article={article} />
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Left column: photo + info */}
@@ -90,7 +94,7 @@ export default async function ArticleDetailPage({
             >
               {article.photo ? (
                 <Image
-                  src={`/data/articles/photos/${article.photo}`}
+                  src={`/api/photos/${article.photo}`}
                   alt={article.name}
                   fill
                   className="object-cover"
@@ -127,6 +131,14 @@ export default async function ArticleDetailPage({
                   ))}
                 </div>
               </div>
+              {article.location && (
+                <div>
+                  <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Location</p>
+                  <p className="text-sm font-medium mt-0.5" style={{ color: 'var(--text-primary)' }}>
+                    {article.location}
+                  </p>
+                </div>
+              )}
               <div>
                 <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Purchase Date</p>
                 <p className="text-sm font-medium mt-0.5" style={{ color: 'var(--text-primary)' }}>
