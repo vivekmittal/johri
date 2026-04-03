@@ -8,4 +8,5 @@ metals:
   - metal: PLATINUM
     purity: 95
     weight_grams: 14.0
+location: "Locker A"
 notes: "950 platinum bracelet with engraving"

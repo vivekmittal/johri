@@ -39,8 +39,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const { article, photoBase64 } = await request.json();
-    const saved = await writeArticle(article, photoBase64);
+    const { article } = await request.json();
+    const saved = await writeArticle(article);
     const priceHistory = await getPriceHistory();
     const latestPrices = getLatestPrices(priceHistory);
     const current_value = Math.round(getArticleValue(saved, latestPrices));

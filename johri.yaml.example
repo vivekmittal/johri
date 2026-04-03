@@ -1,0 +1,6 @@
+# Johri configuration
+# Set JOHRI_CONFIG=/path/to/this/file when starting the app
+
+# Path to your data directory (git repo with articles/ and prices.ledger)
+# Can be absolute or relative to this config file
+data_path: ./data

@@ -17,6 +17,7 @@ export interface Article {
   purchase_price: number;  // INR
   metals: MetalComponent[];
   photo?: string;
+  location?: string;
   notes?: string;
 }
 

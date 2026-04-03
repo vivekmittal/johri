@@ -11,6 +11,7 @@ export function parseArticle(content: string, filename: string): Article {
     purchase_price: data.purchase_price as number,
     metals: (data.metals as Article['metals']) || [],
     photo: data.photo as string | undefined,
+    location: data.location as string | undefined,
     notes: data.notes as string | undefined,
   };
 }

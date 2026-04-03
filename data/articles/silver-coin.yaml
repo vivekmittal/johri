@@ -7,4 +7,5 @@ purchase_price: 1200
 metals:
   - metal: SILVER
     weight_grams: 10
+location: "Locker B"
 notes: "999 purity silver coin, bought as investment"

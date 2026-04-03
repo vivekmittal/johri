@@ -9,4 +9,5 @@ metals:
   - metal: GOLD
     karat: 22
     weight_grams: 15.5
+location: "Locker A"
 notes: "Family heirloom style necklace"

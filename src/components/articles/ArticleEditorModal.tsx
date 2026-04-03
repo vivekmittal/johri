@@ -49,7 +49,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
     }
     return [emptyMetal()];
   });
-  const [photoBase64, setPhotoBase64] = useState<string | null>(null);
+  const [photoFilename, setPhotoFilename] = useState<string | null>(null);
   const [photoRemoved, setPhotoRemoved] = useState(false);
 
   const [saving, setSaving] = useState(false);
@@ -84,12 +84,12 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
     );
   }, []);
 
-  const handlePhotoChange = useCallback((base64: string | null) => {
-    if (base64 === null) {
-      setPhotoBase64(null);
+  const handlePhotoChange = useCallback((filename: string | null) => {
+    if (filename === null) {
+      setPhotoFilename(null);
       setPhotoRemoved(true);
     } else {
-      setPhotoBase64(base64);
+      setPhotoFilename(filename);
       setPhotoRemoved(false);
     }
   }, []);
@@ -113,7 +113,13 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
       return rest;
     });
 
-    const payload: { article: Article; photoBase64?: string } = {
+    // Resolve the photo field:
+    //   - photoFilename: a new photo was uploaded this session
+    //   - photoRemoved: user explicitly removed the photo
+    //   - otherwise: keep existing photo reference
+    const resolvedPhoto = photoFilename ?? (photoRemoved ? undefined : article?.photo);
+
+    const payload = {
       article: {
         id: article?.id ?? '',
         name: name.trim(),
@@ -123,13 +129,9 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
         location: location.trim() || undefined,
         notes: notes.trim() || undefined,
         metals: cleanMetals,
-        photo: photoRemoved ? undefined : article?.photo,
+        photo: resolvedPhoto,
       },
     };
-
-    if (photoBase64) {
-      payload.photoBase64 = photoBase64;
-    }
 
     try {
       let res: Response;
@@ -159,9 +161,9 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
     } finally {
       setSaving(false);
     }
-  }, [name, types, purchaseDate, purchasePrice, location, notes, metals, photoBase64, photoRemoved, article, isEdit, onSave]);
+  }, [name, types, purchaseDate, purchasePrice, location, notes, metals, photoFilename, photoRemoved, article, isEdit, onSave]);
 
-  const currentPhotoUrl = !photoRemoved && article?.photo ? `/api/photos/${article.photo}` : undefined;
+  const currentPhotoUrl = !photoRemoved && !photoFilename && article?.photo ? `/api/photos/${article.photo}` : undefined;
 
   return (
     <div
@@ -441,7 +443,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
             <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
               Photo
             </label>
-            <PhotoUploader currentPhotoUrl={currentPhotoUrl} onChange={handlePhotoChange} />
+            <PhotoUploader articleName={name} currentPhotoUrl={currentPhotoUrl} onChange={handlePhotoChange} />
           </div>
 
           {/* Notes */}

@@ -65,8 +65,9 @@ function slugify(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-// Write article YAML to disk. If photoBase64 is provided (data URL), save it as {id}.jpg
-export async function writeArticle(article: Article, photoBase64?: string): Promise<Article> {
+// Write article YAML to disk. The photo field (if any) must already be saved separately
+// via POST /api/photos/upload before calling this.
+export async function writeArticle(article: Article): Promise<Article> {
   const articlesDir = path.join(config.data_path, 'articles');
   await fs.mkdir(articlesDir, { recursive: true });
 
@@ -81,10 +82,8 @@ export async function writeArticle(article: Article, photoBase64?: string): Prom
       const candidate = suffix === 0 ? baseId : `${baseId}-${suffix}`;
       try {
         await fs.access(path.join(articlesDir, `${candidate}.yaml`));
-        // File exists, try next suffix
         suffix++;
       } catch {
-        // File does not exist, use this id
         id = candidate;
         break;
       }
@@ -93,16 +92,7 @@ export async function writeArticle(article: Article, photoBase64?: string): Prom
 
   const finalArticle: Article = { ...article, id };
 
-  // Save photo
-  if (photoBase64) {
-    const photosDir = path.join(articlesDir, 'photos');
-    await fs.mkdir(photosDir, { recursive: true });
-    const base64Data = photoBase64.replace(/^data:image\/\w+;base64,/, '');
-    await fs.writeFile(path.join(photosDir, `${id}.jpg`), Buffer.from(base64Data, 'base64'));
-    finalArticle.photo = `${id}.jpg`;
-  }
-
-  // Serialize to YAML (omit undefined/null fields)
+  // Serialize to YAML (omit undefined/null/empty fields)
   const yamlData: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(finalArticle)) {
     if (v !== undefined && v !== null && v !== '') yamlData[k] = v;

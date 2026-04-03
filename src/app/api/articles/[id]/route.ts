@@ -50,9 +50,9 @@ export async function GET(
 
 export async function PUT(request: Request, { params }: { params: { id: string } }) {
   try {
-    const { article, photoBase64 } = await request.json();
+    const { article } = await request.json();
     const toSave = { ...article, id: params.id };
-    const saved = await writeArticle(toSave, photoBase64 || undefined);
+    const saved = await writeArticle(toSave);
     const priceHistory = await getPriceHistory();
     const latestPrices = getLatestPrices(priceHistory);
     const current_value = Math.round(getArticleValue(saved, latestPrices));
