@@ -3,8 +3,9 @@ import path from 'path';
 import fs from 'fs/promises';
 import { config } from '@/lib/config';
 
-export async function GET(_req: Request, { params }: { params: { filename: string } }) {
-  const filename = path.basename(params.filename); // prevent traversal
+export async function GET(_req: Request, { params }: { params: Promise<{ filename: string }> }) {
+  const { filename: rawFilename } = await params;
+  const filename = path.basename(rawFilename); // prevent traversal
   const filePath = path.join(config.data_path, 'articles', 'photos', filename);
   try {
     const data = await fs.readFile(filePath);

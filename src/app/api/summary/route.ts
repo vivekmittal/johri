@@ -41,6 +41,15 @@ export async function GET() {
     const metal_distribution = computeMetalDistribution(articles, latestPrices);
     const networth_history = computeNetworthHistory(articles, priceHistory);
 
+    // Invoice breakdown by current value
+    const invoice_summary = { with_invoice: 0, without_invoice: 0, not_tagged: 0 };
+    for (const a of articles) {
+      const val = Math.round(getArticleValue(a, latestPrices));
+      if (a.invoice === null) invoice_summary.without_invoice += val;
+      else if (typeof a.invoice === 'string') invoice_summary.with_invoice += val;
+      else invoice_summary.not_tagged += val;
+    }
+
     const summary: DashboardSummary = {
       total_invested: Math.round(total_invested),
       current_value: Math.round(current_value),
@@ -49,6 +58,7 @@ export async function GET() {
       xirr: xirr !== null ? Math.round(xirr * 10000) / 10000 : null,
       metal_distribution,
       networth_history,
+      invoice_summary,
     };
 
     return NextResponse.json(summary);

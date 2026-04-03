@@ -215,7 +215,7 @@ export default function PhotoUploader({ articleName, currentPhotoUrl, onChange }
   return (
     <div>
       <div
-        className="border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors hover:border-[var(--gold)]"
+        className="border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors hover:border-(--gold)"
         style={{ borderColor: 'var(--border)', background: 'var(--bg-secondary)' }}
         onDrop={onDrop}
         onDragOver={(e) => e.preventDefault()}

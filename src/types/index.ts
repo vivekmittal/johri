@@ -18,6 +18,10 @@ export interface Article {
   metals: MetalComponent[];
   photo?: string;
   location?: string;
+  // null  = explicitly marked "no bill"
+  // string = invoice filename in invoices/
+  // absent = not yet tagged
+  invoice?: string | null;
   notes?: string;
 }
 
@@ -45,6 +49,12 @@ export interface MetalDistribution {
   percentage: number;
 }
 
+export interface InvoiceSummary {
+  with_invoice: number;     // current value of articles that have an invoice
+  without_invoice: number;  // current value of articles explicitly marked "no bill"
+  not_tagged: number;       // current value of articles not yet tagged
+}
+
 export interface DashboardSummary {
   total_invested: number;
   current_value: number;
@@ -53,4 +63,5 @@ export interface DashboardSummary {
   xirr: number | null;
   metal_distribution: MetalDistribution[];
   networth_history: ValuePoint[];
+  invoice_summary: InvoiceSummary;
 }

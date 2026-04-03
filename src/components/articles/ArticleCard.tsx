@@ -123,6 +123,23 @@ export default function ArticleCard({ article, onEdit, onDelete }: ArticleCardPr
           ))}
         </div>
 
+        {/* Invoice status */}
+        {'invoice' in article && (
+          <div className="flex items-center gap-1 mb-1">
+            {typeof article.invoice === 'string' ? (
+              <span className="text-xs px-1.5 py-0.5 rounded"
+                style={{ background: 'rgba(76,175,130,0.15)', color: 'var(--green)' }}>
+                ✓ Invoice
+              </span>
+            ) : article.invoice === null ? (
+              <span className="text-xs px-1.5 py-0.5 rounded"
+                style={{ background: 'rgba(224,82,82,0.15)', color: 'var(--red)' }}>
+                No Bill
+              </span>
+            ) : null}
+          </div>
+        )}
+
         {/* Location */}
         {article.location && (
           <div className="flex items-center gap-1 mb-3">

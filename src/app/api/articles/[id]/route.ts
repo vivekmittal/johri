@@ -9,11 +9,12 @@ import { ArticleWithValue } from '@/types';
 
 export async function GET(
   _request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   try {
     const [article, priceHistory] = await Promise.all([
-      getArticleById(params.id),
+      getArticleById(id),
       getPriceHistory(),
     ]);
 
@@ -40,7 +41,7 @@ export async function GET(
 
     return NextResponse.json({ article: articleWithValue, history });
   } catch (error) {
-    console.error(`Error in /api/articles/${params.id}:`, error);
+    console.error(`Error in /api/articles/${id}:`, error);
     return NextResponse.json(
       { error: 'Failed to fetch article' },
       { status: 500 }
@@ -48,10 +49,14 @@ export async function GET(
   }
 }
 
-export async function PUT(request: Request, { params }: { params: { id: string } }) {
+export async function PUT(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
   try {
     const { article } = await request.json();
-    const toSave = { ...article, id: params.id };
+    const toSave = { ...article, id };
     const saved = await writeArticle(toSave);
     const priceHistory = await getPriceHistory();
     const latestPrices = getLatestPrices(priceHistory);
@@ -65,9 +70,13 @@ export async function PUT(request: Request, { params }: { params: { id: string }
   }
 }
 
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
   try {
-    await deleteArticle(params.id);
+    await deleteArticle(id);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('Error deleting article:', error);

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Article, ArticleWithValue, MetalComponent, MetalType } from '@/types';
 import PhotoUploader from './PhotoUploader';
 
@@ -23,7 +23,7 @@ const inputStyle: React.CSSProperties = {
   color: 'var(--text-primary)',
 };
 
-const inputClass = 'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-[var(--gold)] transition-colors';
+const inputClass = 'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-(--gold) transition-colors';
 
 function emptyMetal(): MetalComponent & { _id: number } {
   return { _id: Date.now() + Math.random(), metal: 'GOLD', karat: 22, weight_grams: 0 };
@@ -51,6 +51,12 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
   });
   const [photoFilename, setPhotoFilename] = useState<string | null>(null);
   const [photoRemoved, setPhotoRemoved] = useState(false);
+
+  // invoice: undefined = not tagged, null = no bill, string = uploaded filename
+  const [invoiceFilename, setInvoiceFilename] = useState<string | null | undefined>(article?.invoice);
+  const [invoiceUploading, setInvoiceUploading] = useState(false);
+  const [invoiceError, setInvoiceError] = useState<string | null>(null);
+  const invoiceInputRef = useRef<HTMLInputElement>(null);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -130,6 +136,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
         notes: notes.trim() || undefined,
         metals: cleanMetals,
         photo: resolvedPhoto,
+        invoice: invoiceFilename,
       },
     };
 
@@ -161,7 +168,29 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
     } finally {
       setSaving(false);
     }
-  }, [name, types, purchaseDate, purchasePrice, location, notes, metals, photoFilename, photoRemoved, article, isEdit, onSave]);
+  }, [name, types, purchaseDate, purchasePrice, location, notes, metals, photoFilename, photoRemoved, invoiceFilename, article, isEdit, onSave]);
+
+  const handleInvoiceUpload = useCallback(async (file: File) => {
+    setInvoiceUploading(true);
+    setInvoiceError(null);
+    try {
+      const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `invoice-${Date.now()}`;
+      const formData = new FormData();
+      formData.append('invoice', file, file.name);
+      formData.append('name', slug);
+      const res = await fetch('/api/invoices/upload', { method: 'POST', body: formData });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || 'Upload failed');
+      }
+      const { filename } = await res.json();
+      setInvoiceFilename(filename);
+    } catch (err) {
+      setInvoiceError(err instanceof Error ? err.message : 'Upload failed');
+    } finally {
+      setInvoiceUploading(false);
+    }
+  }, [name]);
 
   const currentPhotoUrl = !photoRemoved && !photoFilename && article?.photo ? `/api/photos/${article.photo}` : undefined;
 
@@ -228,7 +257,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                     type="checkbox"
                     checked={types.includes(t)}
                     onChange={() => toggleType(t)}
-                    className="accent-[var(--gold)]"
+                    className="accent-(--gold)"
                   />
                   <span className="text-sm capitalize" style={{ color: 'var(--text-primary)' }}>{t}</span>
                 </label>
@@ -444,6 +473,94 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
               Photo
             </label>
             <PhotoUploader articleName={name} currentPhotoUrl={currentPhotoUrl} onChange={handlePhotoChange} />
+          </div>
+
+          {/* Invoice */}
+          <div>
+            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+              Invoice / Bill
+            </label>
+
+            {/* Has uploaded invoice */}
+            {typeof invoiceFilename === 'string' && (
+              <div className="flex items-center gap-3 rounded-lg px-3 py-2.5"
+                style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
+                <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                  style={{ color: 'var(--green)' }}>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span className="flex-1 text-sm truncate" style={{ color: 'var(--text-primary)' }}>
+                  {invoiceFilename}
+                </span>
+                <a href={`/api/invoices/${invoiceFilename}`} target="_blank" rel="noopener noreferrer"
+                  className="text-xs px-2 py-1 rounded transition-opacity hover:opacity-80"
+                  style={{ color: 'var(--gold)' }}>
+                  View
+                </a>
+                <button type="button" onClick={() => setInvoiceFilename(undefined)}
+                  className="text-xs px-2 py-1 rounded transition-opacity hover:opacity-80"
+                  style={{ color: 'var(--red)' }}>
+                  Remove
+                </button>
+              </div>
+            )}
+
+            {/* Explicitly marked no bill */}
+            {invoiceFilename === null && (
+              <div className="flex items-center gap-3 rounded-lg px-3 py-2.5"
+                style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
+                <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                  style={{ color: 'var(--red)' }}>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                    d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                </svg>
+                <span className="flex-1 text-sm" style={{ color: 'var(--text-primary)' }}>No Bill</span>
+                <button type="button" onClick={() => setInvoiceFilename(undefined)}
+                  className="text-xs px-2 py-1 rounded transition-opacity hover:opacity-80"
+                  style={{ color: 'var(--text-secondary)' }}>
+                  Undo
+                </button>
+              </div>
+            )}
+
+            {/* Not tagged — show action buttons */}
+            {invoiceFilename === undefined && (
+              <div className="flex gap-2">
+                <button type="button" disabled={invoiceUploading}
+                  onClick={() => invoiceInputRef.current?.click()}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
+                  style={{ background: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                      d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                  {invoiceUploading ? 'Uploading…' : 'Upload Invoice'}
+                </button>
+                <button type="button"
+                  onClick={() => setInvoiceFilename(null)}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80"
+                  style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}>
+                  No Bill
+                </button>
+              </div>
+            )}
+
+            {invoiceError && (
+              <p className="mt-1 text-xs" style={{ color: 'var(--red)' }}>{invoiceError}</p>
+            )}
+
+            <input
+              ref={invoiceInputRef}
+              type="file"
+              accept=".pdf,image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleInvoiceUpload(file);
+                e.target.value = '';
+              }}
+            />
           </div>
 
           {/* Notes */}

@@ -91,6 +91,60 @@ export default async function DashboardPage() {
         <XIRRCard xirr={summary.xirr} />
       </div>
 
+      {/* Invoice breakdown */}
+      <Card className="mb-6">
+        <h2 className="text-sm font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>
+          Invoice Coverage
+        </h2>
+        <div className="grid grid-cols-3 gap-4">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>
+              With Invoice
+            </p>
+            <p className="text-xl font-bold" style={{ color: 'var(--green)' }}>
+              {formatINR(summary.invoice_summary.with_invoice)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>
+              No Bill
+            </p>
+            <p className="text-xl font-bold" style={{ color: 'var(--red)' }}>
+              {formatINR(summary.invoice_summary.without_invoice)}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>
+              Not Tagged
+            </p>
+            <p className="text-xl font-bold" style={{ color: 'var(--text-secondary)' }}>
+              {formatINR(summary.invoice_summary.not_tagged)}
+            </p>
+          </div>
+        </div>
+        {/* Progress bar */}
+        {summary.current_value > 0 && (
+          <div className="mt-4 flex rounded-full overflow-hidden h-2" style={{ background: 'var(--bg-secondary)' }}>
+            {summary.invoice_summary.with_invoice > 0 && (
+              <div
+                style={{
+                  width: `${(summary.invoice_summary.with_invoice / summary.current_value) * 100}%`,
+                  background: 'var(--green)',
+                }}
+              />
+            )}
+            {summary.invoice_summary.without_invoice > 0 && (
+              <div
+                style={{
+                  width: `${(summary.invoice_summary.without_invoice / summary.current_value) * 100}%`,
+                  background: 'var(--red)',
+                }}
+              />
+            )}
+          </div>
+        )}
+      </Card>
+
       {/* Charts */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         {/* Networth history — takes 2/3 width */}

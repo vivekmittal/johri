@@ -53,9 +53,10 @@ function metalDescription(metal: ArticleWithValue['metals'][number]): string {
 export default async function ArticleDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const data = await getArticleDetail(params.id);
+  const { id } = await params;
+  const data = await getArticleDetail(id);
 
   if (!data) {
     notFound();
@@ -155,6 +156,28 @@ export default async function ArticleDetailPage({
                   {formatINR(article.purchase_price)}
                 </p>
               </div>
+              {'invoice' in article && (
+                <div>
+                  <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Invoice</p>
+                  <div className="mt-0.5">
+                    {typeof article.invoice === 'string' ? (
+                      <a href={`/api/invoices/${article.invoice}`} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-sm font-medium transition-opacity hover:opacity-80"
+                        style={{ color: 'var(--gold)' }}>
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        View Invoice
+                      </a>
+                    ) : article.invoice === null ? (
+                      <span className="text-sm" style={{ color: 'var(--red)' }}>No Bill</span>
+                    ) : (
+                      <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>Not tagged</span>
+                    )}
+                  </div>
+                </div>
+              )}
               {article.notes && (
                 <div>
                   <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>Notes</p>
