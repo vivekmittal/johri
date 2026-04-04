@@ -121,6 +121,55 @@ export async function writeArticle(article: Article): Promise<Article> {
   return finalArticle;
 }
 
+// ── Locations master list ────────────────────────────────────────────────────
+
+const LOCATIONS_FILE = 'locations.yaml';
+
+export async function getLocations(): Promise<string[]> {
+  const filePath = path.join(DATA_PATH, LOCATIONS_FILE);
+  try {
+    const content = await fs.readFile(filePath, 'utf-8');
+    const parsed = yaml.load(content) as { locations?: string[] } | null;
+    const stored: string[] = parsed?.locations ?? [];
+
+    // Merge in any locations from existing articles (backward compat)
+    const articles = await getArticles();
+    const fromArticles = articles.map((a) => a.location).filter((l): l is string => !!l);
+    const merged = Array.from(new Set([...stored, ...fromArticles])).sort();
+
+    // Persist merged list back if it grew
+    if (merged.length > stored.length) {
+      await saveLocations(merged);
+    }
+
+    return merged;
+  } catch {
+    // File doesn't exist yet — seed from articles
+    const articles = await getArticles();
+    const fromArticles = Array.from(
+      new Set(articles.map((a) => a.location).filter((l): l is string => !!l))
+    ).sort();
+    if (fromArticles.length > 0) {
+      await saveLocations(fromArticles);
+    }
+    return fromArticles;
+  }
+}
+
+export async function saveLocations(locations: string[]): Promise<void> {
+  const filePath = path.join(DATA_PATH, LOCATIONS_FILE);
+  const content = yaml.dump({ locations }, { lineWidth: -1 });
+  await fs.writeFile(filePath, content, 'utf-8');
+}
+
+export async function addLocation(location: string): Promise<string[]> {
+  const current = await getLocations();
+  if (current.includes(location)) return current;
+  const updated = [...current, location].sort();
+  await saveLocations(updated);
+  return updated;
+}
+
 // Delete article YAML and its photo
 export async function deleteArticle(id: string): Promise<void> {
   const articlesDir = path.join(config.data_path, 'articles');

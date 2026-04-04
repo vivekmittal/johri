@@ -55,8 +55,22 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
   const invoiceInputRef = useRef<HTMLInputElement>(null);
 
+  // Locations master list
+  const [locations, setLocations] = useState<string[]>([]);
+  const [locationMode, setLocationMode] = useState<'select' | 'new'>('select');
+  const [newLocationInput, setNewLocationInput] = useState('');
+  const [addingLocation, setAddingLocation] = useState(false);
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Fetch locations master list
+  useEffect(() => {
+    fetch('/api/locations')
+      .then((r) => r.json())
+      .then((data) => setLocations(data.locations ?? []))
+      .catch(() => {});
+  }, []);
 
   // Close on Escape
   useEffect(() => {
@@ -97,6 +111,28 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
     }
   }, []);
 
+  const handleAddLocation = useCallback(async () => {
+    const trimmed = newLocationInput.trim();
+    if (!trimmed) return;
+    setAddingLocation(true);
+    try {
+      const res = await fetch('/api/locations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ location: trimmed }),
+      });
+      const data = await res.json();
+      setLocations(data.locations ?? []);
+      setLocation(trimmed);
+      setLocationMode('select');
+      setNewLocationInput('');
+    } catch {
+      // ignore
+    } finally {
+      setAddingLocation(false);
+    }
+  }, [newLocationInput]);
+
   const handleSave = useCallback(async () => {
     if (!name.trim()) {
       setError('Name is required.');
@@ -104,6 +140,10 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
     }
     if (types.length === 0) {
       setError('Select at least one type.');
+      return;
+    }
+    if (!location.trim()) {
+      setError('Location is required.');
       return;
     }
 
@@ -279,16 +319,59 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
           {/* Location */}
           <div>
             <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-              Location
+              Location <span style={{ color: 'var(--red)' }}>*</span>
             </label>
-            <input
-              type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="e.g. Wearing, Locker A"
-              className={inputClass}
-              style={inputStyle}
-            />
+            {locationMode === 'select' ? (
+              <select
+                value={location}
+                onChange={(e) => {
+                  if (e.target.value === '__new__') {
+                    setLocationMode('new');
+                    setLocation('');
+                  } else {
+                    setLocation(e.target.value);
+                  }
+                }}
+                className={inputClass}
+                style={inputStyle}
+              >
+                <option value="">Select a location…</option>
+                {locations.map((l) => (
+                  <option key={l} value={l}>{l}</option>
+                ))}
+                <option value="__new__">+ Add new location…</option>
+              </select>
+            ) : (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newLocationInput}
+                  onChange={(e) => setNewLocationInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleAddLocation(); }}
+                  placeholder="New location name"
+                  autoFocus
+                  className={`flex-1 ${inputClass}`}
+                  style={inputStyle}
+                />
+                <button
+                  type="button"
+                  onClick={handleAddLocation}
+                  disabled={addingLocation || !newLocationInput.trim()}
+                  className="px-3 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
+                  style={{ background: 'var(--gold)', color: '#0F1623' }}
+                >
+                  Add
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setLocationMode('select'); setNewLocationInput(''); }}
+                  className="px-3 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80"
+                  style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Metal Composition */}

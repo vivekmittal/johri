@@ -25,14 +25,22 @@ export async function GET() {
     const total_gain_loss_pct =
       total_invested > 0 ? (total_gain_loss / total_invested) * 100 : 0;
 
-    // Build XIRR cashflows: negative purchases + positive current value today
+    // Build XIRR cashflows: only include articles with a valid purchase price
+    // and a computable current value — skip entries that would prevent convergence.
     const today = new Date();
+    const xirrArticles = articles.filter(
+      (a) => a.purchase_price > 0 && getArticleValue(a, latestPrices) > 0
+    );
+    const xirrCurrentValue = xirrArticles.reduce(
+      (s, a) => s + getArticleValue(a, latestPrices),
+      0
+    );
     const cashflows = [
-      ...articles.map((a) => ({
+      ...xirrArticles.map((a) => ({
         date: new Date(a.purchase_date),
         amount: -a.purchase_price,
       })),
-      { date: today, amount: current_value },
+      { date: today, amount: xirrCurrentValue },
     ];
     const xirr = computeXIRR(cashflows);
 
