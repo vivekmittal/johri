@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 
 const navItems = [
@@ -61,12 +62,13 @@ export default function Sidebar() {
         className="flex items-center gap-3 px-6 py-5"
         style={{ borderBottom: '1px solid var(--border)' }}
       >
-        <div
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-lg font-bold"
-          style={{ background: 'var(--gold)', color: '#0F1623' }}
-        >
-          J
-        </div>
+        <Image
+          src="/johri-icon.jpg"
+          alt="Johri"
+          width={36}
+          height={36}
+          className="rounded-lg"
+        />
         <div>
           <div className="text-base font-semibold tracking-wide" style={{ color: 'var(--text-primary)' }}>
             Johri
