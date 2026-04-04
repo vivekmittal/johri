@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getArticleById, getPriceHistory, writeArticle, deleteArticle } from '@/lib/data';
+import { getArticleById, getArticles, getEnrichedPriceHistory, writeArticle, deleteArticle } from '@/lib/data';
 import {
   getLatestPrices,
   getArticleValue,
@@ -15,10 +15,11 @@ export async function GET(
 ) {
   const { id } = await params;
   try {
-    const [article, priceHistory] = await Promise.all([
+    const [article, articles] = await Promise.all([
       getArticleById(id),
-      getPriceHistory(),
+      getArticles(),
     ]);
+    const priceHistory = await getEnrichedPriceHistory(articles);
 
     if (!article) {
       return NextResponse.json({ error: 'Article not found' }, { status: 404 });
@@ -62,7 +63,8 @@ export async function PUT(
     const { article } = await request.json();
     const toSave = { ...article, id };
     const saved = await writeArticle(toSave);
-    const priceHistory = await getPriceHistory();
+    const allArticles = await getArticles();
+    const priceHistory = await getEnrichedPriceHistory(allArticles);
     const latestPrices = getLatestPrices(priceHistory);
     const current_value = Math.round(getArticleValue(saved, latestPrices));
     const gain_loss = current_value - saved.purchase_price;

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { ArticleWithValue } from '@/types';
 import ArticleCard from './ArticleCard';
 import ArticleEditorModal from './ArticleEditorModal';
@@ -14,6 +14,27 @@ export default function ArticlesManager({ initialArticles }: ArticlesManagerProp
   const [editingArticle, setEditingArticle] = useState<ArticleWithValue | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [search, setSearch] = useState('');
+  const [locationFilter, setLocationFilter] = useState('');
+
+  const locations = useMemo(() => {
+    const locs = articles.map((a) => a.location).filter((l): l is string => !!l);
+    return Array.from(new Set(locs)).sort();
+  }, [articles]);
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase();
+    return articles.filter((a) => {
+      if (locationFilter && a.location !== locationFilter) return false;
+      if (!q) return true;
+      return (
+        a.name.toLowerCase().includes(q) ||
+        a.type.some((t) => t.toLowerCase().includes(q)) ||
+        (a.location ?? '').toLowerCase().includes(q) ||
+        (a.notes ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [articles, search, locationFilter]);
 
   const handleAddClick = useCallback(() => {
     setEditingArticle(null);
@@ -65,11 +86,53 @@ export default function ArticlesManager({ initialArticles }: ArticlesManagerProp
   return (
     <div>
       {/* Action bar */}
-      <div className="flex justify-end mb-4">
+      <div className="flex flex-wrap gap-3 mb-4 items-center">
+        {/* Search */}
+        <div className="flex-1 min-w-[180px] relative">
+          <svg
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
+            fill="none" stroke="currentColor" viewBox="0 0 24 24"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+          </svg>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, type, location…"
+            className="w-full pl-9 pr-4 py-2 rounded-lg text-sm outline-none"
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border)',
+              color: 'var(--text-primary)',
+            }}
+          />
+        </div>
+
+        {/* Location filter */}
+        {locations.length > 0 && (
+          <select
+            value={locationFilter}
+            onChange={(e) => setLocationFilter(e.target.value)}
+            className="px-3 py-2 rounded-lg text-sm outline-none"
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border)',
+              color: locationFilter ? 'var(--text-primary)' : 'var(--text-secondary)',
+            }}
+          >
+            <option value="">All Locations</option>
+            {locations.map((loc) => (
+              <option key={loc} value={loc}>{loc}</option>
+            ))}
+          </select>
+        )}
+
         <button
           type="button"
           onClick={handleAddClick}
-          className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-90"
+          className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-90 whitespace-nowrap"
           style={{ background: 'var(--gold)', color: '#0F1623' }}
         >
           + Add Article
@@ -86,9 +149,16 @@ export default function ArticlesManager({ initialArticles }: ArticlesManagerProp
             No articles yet. Click &quot;Add Article&quot; to add your first piece.
           </p>
         </div>
+      ) : filtered.length === 0 ? (
+        <div
+          className="rounded-xl p-8 text-center"
+          style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+        >
+          <p style={{ color: 'var(--text-secondary)' }}>No articles match your search.</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {articles.map((article) => (
+          {filtered.map((article) => (
             <ArticleCard
               key={article.id}
               article={article}

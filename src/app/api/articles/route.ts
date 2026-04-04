@@ -1,15 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getArticles, getPriceHistory, writeArticle } from '@/lib/data';
+import { getArticles, getEnrichedPriceHistory, writeArticle } from '@/lib/data';
 import { getLatestPrices, getArticleValue } from '@/lib/calculator';
 import { ArticleWithValue } from '@/types';
 
 export async function GET() {
   try {
-    const [articles, priceHistory] = await Promise.all([
-      getArticles(),
-      getPriceHistory(),
-    ]);
-
+    const articles = await getArticles();
+    const priceHistory = await getEnrichedPriceHistory(articles);
     const latestPrices = getLatestPrices(priceHistory);
 
     const articlesWithValue: ArticleWithValue[] = articles.map((article) => {
@@ -41,7 +38,8 @@ export async function POST(request: Request) {
   try {
     const { article } = await request.json();
     const saved = await writeArticle(article);
-    const priceHistory = await getPriceHistory();
+    const allArticles = await getArticles();
+    const priceHistory = await getEnrichedPriceHistory(allArticles);
     const latestPrices = getLatestPrices(priceHistory);
     const current_value = Math.round(getArticleValue(saved, latestPrices));
     const gain_loss = current_value - saved.purchase_price;

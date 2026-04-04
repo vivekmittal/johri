@@ -1,6 +1,69 @@
 import { Article, MetalComponent, PriceEntry, ValuePoint, MetalDistribution, MetalValuePoint, MetalCurrentValue } from '@/types';
 
 /**
+ * Reverse-engineers a metal price from an article's purchase data.
+ *
+ * For each metal component that has all required fields (purchase_price,
+ * weight/carats, karat/purity), we compute the implied price per unit on the
+ * article's purchase date. These derived entries fill gaps in the price ledger.
+ *
+ * Derivation formulas:
+ *   GOLD:     price_per_gram_24k = purchase_price / ((karat/24) * weight_grams)
+ *   SILVER:   price_per_gram     = purchase_price / weight_grams
+ *   PLATINUM: price_per_gram     = purchase_price / ((purity/100) * weight_grams)
+ *   DIAMOND:  price_per_carat    = purchase_price / weight_carats
+ */
+export function deriveMetalPricesFromArticles(articles: Article[]): PriceEntry[] {
+  const derived: PriceEntry[] = [];
+
+  for (const article of articles) {
+    const date = new Date(article.purchase_date);
+    if (isNaN(date.getTime())) continue;
+
+    for (const m of article.metals) {
+      if (!m.purchase_price || m.purchase_price <= 0) continue;
+
+      let price: number | null = null;
+
+      switch (m.metal) {
+        case 'GOLD':
+          if (m.karat && m.weight_grams && m.weight_grams > 0) {
+            price = m.purchase_price / ((m.karat / 24) * m.weight_grams);
+          }
+          break;
+        case 'SILVER':
+          if (m.weight_grams && m.weight_grams > 0) {
+            price = m.purchase_price / m.weight_grams;
+          }
+          break;
+        case 'PLATINUM':
+          if (m.purity && m.weight_grams && m.weight_grams > 0) {
+            const purity = m.purity > 1 ? m.purity / 100 : m.purity;
+            price = m.purchase_price / (purity * m.weight_grams);
+          }
+          break;
+        case 'DIAMOND':
+          if (m.weight_carats && m.weight_carats > 0) {
+            price = m.purchase_price / m.weight_carats;
+          }
+          break;
+      }
+
+      if (price !== null && isFinite(price) && price > 0) {
+        derived.push({
+          date,
+          metal: m.metal,
+          price: Math.round(price),
+          currency: 'INR',
+        });
+      }
+    }
+  }
+
+  return derived;
+}
+
+/**
  * Returns the most recent price for each metal from the full price history.
  */
 export function getLatestPrices(entries: PriceEntry[]): Map<string, number> {

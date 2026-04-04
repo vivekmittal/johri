@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getArticles, getPriceHistory } from '@/lib/data';
+import { getArticles, getEnrichedPriceHistory } from '@/lib/data';
 import {
   getLatestPrices,
   getArticleValue,
@@ -11,10 +11,8 @@ import { DashboardSummary } from '@/types';
 
 export async function GET() {
   try {
-    const [articles, priceHistory] = await Promise.all([
-      getArticles(),
-      getPriceHistory(),
-    ]);
+    const articles = await getArticles();
+    const priceHistory = await getEnrichedPriceHistory(articles);
 
     const latestPrices = getLatestPrices(priceHistory);
 

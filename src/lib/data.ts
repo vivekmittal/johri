@@ -4,6 +4,7 @@ import yaml from 'js-yaml';
 import { Article, PriceEntry } from '@/types';
 import { parseArticle, parsePricesLedger } from './parser';
 import { config } from './config';
+import { deriveMetalPricesFromArticles } from './calculator';
 
 const DATA_PATH = config.data_path;
 
@@ -58,6 +59,23 @@ export async function getPriceHistory(): Promise<PriceEntry[]> {
   } catch {
     return [];
   }
+}
+
+/**
+ * Returns price history enriched with prices derived from article purchase data.
+ *
+ * Derived entries fill gaps where the ledger has no data (e.g. before the first
+ * ledger entry). Explicit ledger entries always win — they are appended after
+ * derived entries so they overwrite any same-date derived value in getPricesAsOf.
+ */
+export async function getEnrichedPriceHistory(articles: Article[]): Promise<PriceEntry[]> {
+  const [ledger, derived] = await Promise.all([
+    getPriceHistory(),
+    Promise.resolve(deriveMetalPricesFromArticles(articles)),
+  ]);
+  // Derived first, ledger second — getPricesAsOf sorts by date and last wins,
+  // so ledger entries on the same date take precedence over derived ones.
+  return [...derived, ...ledger];
 }
 
 // Generates a URL-safe id from a name
