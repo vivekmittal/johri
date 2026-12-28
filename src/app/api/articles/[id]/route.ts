@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { CommitError } from '@/lib/git';
 import { getArticleById, getArticles, getEnrichedPriceHistory, writeArticle, deleteArticle } from '@/lib/data';
 import {
   getLatestPrices,
@@ -72,6 +73,9 @@ export async function PUT(
     return NextResponse.json({ ...saved, current_value, gain_loss, gain_loss_pct });
   } catch (error) {
     console.error('Error updating article:', error);
+    if (error instanceof CommitError) {
+      return NextResponse.json({ error: `Saved, but the git commit failed: ${error.message}` }, { status: 500 });
+    }
     return NextResponse.json({ error: 'Failed to update article' }, { status: 500 });
   }
 }
@@ -86,6 +90,9 @@ export async function DELETE(
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('Error deleting article:', error);
+    if (error instanceof CommitError) {
+      return NextResponse.json({ error: `Saved, but the git commit failed: ${error.message}` }, { status: 500 });
+    }
     return NextResponse.json({ error: 'Failed to delete article' }, { status: 500 });
   }
 }

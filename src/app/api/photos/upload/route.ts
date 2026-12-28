@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import path from 'path';
 import fs from 'fs/promises';
 import { config } from '@/lib/config';
+import { commitData, CommitError } from '@/lib/git';
 
 // POST /api/photos/upload
 // FormData fields:
@@ -23,10 +24,14 @@ export async function POST(request: Request) {
     const filename = `${name}.jpg`;
     const buffer = Buffer.from(await photo.arrayBuffer());
     await fs.writeFile(path.join(photosDir, filename), buffer);
+    await commitData(`Upload photo ${filename}`);
 
     return NextResponse.json({ filename });
   } catch (error) {
     console.error('Error uploading photo:', error);
+    if (error instanceof CommitError) {
+      return NextResponse.json({ error: `Saved, but the git commit failed: ${error.message}` }, { status: 500 });
+    }
     return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
   }
 }
