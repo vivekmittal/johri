@@ -8,6 +8,7 @@ import { inferKind, locationSlug } from '@/lib/locations';
 import { formatShortDay } from '@/lib/format';
 import ArticleEditorModal from '@/components/articles/ArticleEditorModal';
 import MoveRow, { MoveItem } from '@/components/register/MoveRow';
+import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import { LocationIcon, VaultIcon } from '@/components/ui/Icons';
 import PieceCard from './PieceCard';
 import FilterBar, { useFilters } from './FilterBar';
@@ -61,6 +62,7 @@ export default function PiecesView({
   const [editing, setEditing] = useState<ArticleWithValue | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [filters, setFilters] = useFilters();
   const view = filters.view === 'grid' || filters.view === 'location' ? filters.view : defaultView;
 
@@ -117,14 +119,16 @@ export default function PiecesView({
   const confirmDelete = useCallback(async () => {
     if (!deleteId) return;
     setDeleting(true);
+    setDeleteError(null);
     try {
       const res = await fetch(`/api/articles/${deleteId}`, { method: 'DELETE' });
-      if (res.ok) setPieces((prev) => prev.filter((a) => a.id !== deleteId));
+      if (!res.ok) throw new Error(String(res.status));
+      setPieces((prev) => prev.filter((a) => a.id !== deleteId));
+      setDeleteId(null);
     } catch {
-      // silent fail
+      setDeleteError('Could not delete. Nothing was removed. Try again.');
     } finally {
       setDeleting(false);
-      setDeleteId(null);
     }
   }, [deleteId]);
   const deleteTarget = deleteId ? pieces.find((a) => a.id === deleteId) : null;
@@ -137,7 +141,7 @@ export default function PiecesView({
       seen={a.location ? seen[a.id] ?? null : undefined}
       missing={missing.has(a.id)}
       onEdit={() => openEdit(a)}
-      onDelete={() => setDeleteId(a.id)}
+      onDelete={() => { setDeleteError(null); setDeleteId(a.id); }}
     />
   );
 
@@ -230,38 +234,14 @@ export default function PiecesView({
         <ArticleEditorModal article={editing} onSave={handleSave} onClose={closeEditor} />
       )}
 
-      {deleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.7)' }}>
-          <div
-            role="dialog" aria-modal="true" aria-label="Delete article"
-            className="w-full max-w-sm space-y-4 rounded-xl border p-6"
-            style={{ background: 'var(--panel)', borderColor: 'var(--line)' }}
-          >
-            <h3 className="text-base font-semibold">Delete Article</h3>
-            <p className="text-sm" style={{ color: 'var(--muted)' }}>
-              Are you sure you want to delete{' '}
-              <span style={{ color: 'var(--text)', fontWeight: 600 }}>{deleteTarget?.name ?? deleteId}</span>
-              ? This cannot be undone.
-            </p>
-            <div className="flex justify-end gap-3">
-              <button
-                type="button" onClick={() => setDeleteId(null)} disabled={deleting}
-                className="rounded-lg border px-4 py-2 text-sm font-medium disabled:opacity-50"
-                style={{ background: 'var(--base)', color: 'var(--muted)', borderColor: 'var(--line)' }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button" onClick={confirmDelete} disabled={deleting}
-                className="rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50"
-                style={{ background: 'var(--danger)', color: 'var(--base)' }}
-              >
-                {deleting ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDeleteDialog
+        open={!!deleteId}
+        itemName={deleteTarget?.name ?? deleteId ?? ''}
+        onCancel={() => { setDeleteId(null); setDeleteError(null); }}
+        onConfirm={confirmDelete}
+        busy={deleting}
+        error={deleteError}
+      />
     </div>
   );
 }
