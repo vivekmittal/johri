@@ -81,7 +81,7 @@ export async function getActivity(opts: Options = {}): Promise<ActivityResult> {
     [statusOut, diffOut] = await Promise.all([
       git([
         'log', '-n', String(limit), '--no-renames', '--date=iso-strict',
-        `--format=${SEP}%H|%ad|%an|%s`, '--name-status', ...pathspec,
+        `--format=${SEP}%H|%ad|%an|%s%n%(trailers:key=Johri-Action,key=Johri-Article,key=Johri-From,key=Johri-To,key=Johri-Bill,key=Johri-Fields,unfold)`, '--name-status', ...pathspec,
       ]),
       git([
         'log', '-n', String(limit), '--no-renames', '-p', '--unified=0',
@@ -93,6 +93,8 @@ export async function getActivity(opts: Options = {}): Promise<ActivityResult> {
   }
 
   const byHash = new Map<string, ActivityEntry>();
+  const structured = new Set<string>(); // commits that carry Johri- trailers
+  const groups = new Map<string, Record<string, string>[]>();
   const order: ActivityEntry[] = [];
   let current: ActivityEntry | null = null;
 
@@ -113,6 +115,15 @@ export async function getActivity(opts: Options = {}): Promise<ActivityResult> {
       continue;
     }
     if (!current || !line.trim()) continue;
+    const t = line.match(/^Johri-([A-Za-z]+):\s*(.*)$/);
+    if (t) {
+      const list = groups.get(current.hash) ?? [];
+      if (t[1] === 'Action' || list.length === 0) list.push({});
+      list[list.length - 1][t[1]] = t[2].trim();
+      groups.set(current.hash, list);
+      structured.add(current.hash);
+      continue;
+    }
     const [letter, file] = line.split('\t');
     if (!file) continue;
     const status = statusOf(letter);
@@ -130,7 +141,24 @@ export async function getActivity(opts: Options = {}): Promise<ActivityResult> {
     }
   }
 
-  // Location moves: only the -location:/+location: lines of article diffs.
+  // Structured commits: read the trailers.
+  for (const [hash, list] of groups) {
+    const entry = byHash.get(hash);
+    if (!entry) continue;
+    for (const g of list) {
+      const id = g.Article ?? '';
+      const name = nameOf(id);
+      if (g.Action === 'move') {
+        entry.moves.push({ id, name, from: g.From || undefined, to: g.To && g.To !== 'none' ? g.To : undefined });
+      } else if (g.Action === 'add' && g.To) {
+        entry.moves.push({ id, name, to: g.To });
+      } else if (g.Action === 'bill') {
+        entry.notes.push(g.Bill === 'none' ? `Marked ${name} as no bill` : `Bill added for ${name}`);
+      }
+    }
+  }
+
+  // Location moves for older commits without trailers: only the -location:/+location: lines of article diffs.
   current = null;
   let fileId: string | null = null;
   let oldLoc: string | undefined;
@@ -146,7 +174,8 @@ export async function getActivity(opts: Options = {}): Promise<ActivityResult> {
     if (line.startsWith(SEP)) {
       flush();
       fileId = null;
-      current = byHash.get(line.slice(SEP.length).split('|')[0]) ?? null;
+      const h = line.slice(SEP.length).split('|')[0];
+      current = structured.has(h) ? null : byHash.get(h) ?? null;
     } else if (line.startsWith('diff --git ')) {
       flush();
       const m = line.match(/ b\/articles\/([^/]+)\.ya?ml$/) ?? line.match(/ a\/articles\/([^/]+)\.ya?ml /);

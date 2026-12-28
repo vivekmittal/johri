@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { config } from '@/lib/config';
 import { commitData, CommitError } from '@/lib/git';
+import { billAction, formatCommit } from '@/lib/commit-message';
 
 // POST /api/invoices/upload
 // FormData: invoice (Blob), name (string — article id or slug)
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
     const filename = `${name}${ext}`;
     const buffer = Buffer.from(await file.arrayBuffer());
     await fs.writeFile(path.join(invoicesDir, filename), buffer);
-    await commitData(`Upload invoice ${filename}`);
+    await commitData(formatCommit([billAction(name, filename)]));
 
     return NextResponse.json({ filename });
   } catch (error) {

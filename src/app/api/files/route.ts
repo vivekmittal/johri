@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { config } from '@/lib/config';
 import { commitData, CommitError } from '@/lib/git';
+import { editAction, formatCommit } from '@/lib/commit-message';
 
 const DATA_PATH = config.data_path;
 
@@ -72,7 +73,7 @@ notes: ""
 
     await fs.mkdir(path.dirname(resolved), { recursive: true });
     await fs.writeFile(resolved, template, 'utf-8');
-    await commitData(`Create ${path.relative(DATA_PATH, resolved)}`);
+    await commitData(formatCommit([editAction(path.relative(DATA_PATH, resolved))]));
 
     return NextResponse.json({ ok: true, path: filename });
   } catch (error) {

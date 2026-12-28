@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { config } from '@/lib/config';
 import { commitData, CommitError } from '@/lib/git';
+import { formatCommit, photoAction } from '@/lib/commit-message';
 
 // POST /api/photos/upload
 // FormData fields:
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
     const filename = `${name}.jpg`;
     const buffer = Buffer.from(await photo.arrayBuffer());
     await fs.writeFile(path.join(photosDir, filename), buffer);
-    await commitData(`Upload photo ${filename}`);
+    await commitData(formatCommit([photoAction(name)]));
 
     return NextResponse.json({ filename });
   } catch (error) {
