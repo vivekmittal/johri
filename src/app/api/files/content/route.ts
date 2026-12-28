@@ -2,7 +2,42 @@ import { NextResponse } from 'next/server';
 import path from 'path';
 import fs from 'fs/promises';
 import { config } from '@/lib/config';
+import yaml from 'js-yaml';
 import { commitData, CommitError } from '@/lib/git';
+import {
+  describeArticleChange, describePricesChange, editAction, formatCommit,
+  locationsAction, rawUpdateAction, CommitAction,
+} from '@/lib/commit-message';
+import { Article } from '@/types';
+
+function parseYaml(text: string): Article | null {
+  const v = yaml.load(text);
+  return v && typeof v === 'object' ? (v as Article) : null;
+}
+
+function describeFileEdit(rel: string, oldText: string | null, newText: string): CommitAction[] {
+  const norm = rel.split(path.sep).join('/');
+  const m = norm.match(/^articles\/([^/]+)\.ya?ml$/);
+  if (m) {
+    const id = m[1];
+    try {
+      const before = oldText === null ? null : parseYaml(oldText);
+      const after = parseYaml(newText);
+      if (after) {
+        return describeArticleChange(
+          before ? { ...before, id: before.id || id } : null,
+          { ...after, id: after.id || id }
+        );
+      }
+    } catch {
+      // fall through to raw
+    }
+    return [rawUpdateAction(id)];
+  }
+  if (norm === 'prices.ledger') return describePricesChange(oldText ?? '', newText);
+  if (norm === 'locations.yaml') return [locationsAction()];
+  return [editAction(norm)];
+}
 
 const DATA_PATH = config.data_path;
 
@@ -52,8 +87,15 @@ export async function PUT(request: Request) {
     if (typeof content !== 'string') {
       return NextResponse.json({ error: 'content must be a string' }, { status: 400 });
     }
+    let oldText: string | null = null;
+    try {
+      oldText = await fs.readFile(resolved, 'utf-8');
+    } catch {
+      // new file
+    }
     await fs.writeFile(resolved, content, 'utf-8');
-    await commitData(`Edit ${path.relative(DATA_PATH, resolved)}`);
+    const actions = describeFileEdit(path.relative(DATA_PATH, resolved), oldText, content);
+    await commitData(formatCommit(actions));
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('Error saving file:', error);

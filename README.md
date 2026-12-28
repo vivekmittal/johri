@@ -303,3 +303,32 @@ All targets also accept `JOHRI_CONFIG=<path>` and `PORT=<number>`.
 ## Commit on save
 
 Set `JOHRI_GIT_COMMIT=1` to commit each UI save in the data repo, and `JOHRI_GIT_PUSH=1` to also push it. The data directory must be a git clone with an upstream branch and a git `user.name`/`user.email` configured.
+
+## Commit messages
+
+Each save becomes one commit: a readable subject, a blank line, then git trailers (`Johri-<Key>: <value>`) in one final paragraph. The Activity page reads the trailers. Older commits without trailers still show, parsed from the diff.
+
+```
+Move: Gold Necklace Set, Home Locker -> Axis Bank Locker
+
+Johri-Action: move
+Johri-Article: gold-necklace-set
+Johri-From: Home Locker
+Johri-To: Axis Bank Locker
+```
+
+One save can hold several actions. Each starts with its own `Johri-Action` line, and the subject shows the most important one with ` (+N more)`. Priority: add, delete, move, bill, photo, update, others.
+
+| Action | Subject | Trailers |
+| --- | --- | --- |
+| add | `Add: <name> at <location>` | Article, To |
+| move | `Move: <name>, <from> -> <to>` (or `Place: <name> in <to>`) | Article, From, To (`none` if cleared) |
+| bill | `Bill: <name>, <file>` or `Bill: <name>, no bill` | Article, Bill (file or `none`) |
+| photo | `Photo: <name>` | Article |
+| update | `Update: <name>, <fields>` | Article, Fields |
+| delete | `Delete: <name>` | Article |
+| prices | `Prices: GOLD, SILVER on 2026-12-28` | Metals |
+| locations | `Locations: add <name>` or `Locations: update list` | Location |
+| edit | `Edit: <path>` | Path |
+
+Read them back with `git log --format='%s%n%(trailers)'` or `git interpret-trailers --parse`.

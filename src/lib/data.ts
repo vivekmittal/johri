@@ -6,6 +6,7 @@ import { parseArticle, parsePricesLedger } from './parser';
 import { config } from './config';
 import { deriveMetalPricesFromArticles } from './calculator';
 import { commitData } from './git';
+import { describeArticleChange, formatCommit, locationsAction, rawUpdateAction } from './commit-message';
 
 const DATA_PATH = config.data_path;
 
@@ -121,8 +122,26 @@ export async function writeArticle(article: Article): Promise<Article> {
     yamlData[k] = v;
   }
   const content = yaml.dump(yamlData, { lineWidth: -1 });
-  await fs.writeFile(path.join(articlesDir, `${id}.yaml`), content, 'utf-8');
-  await commitData(`${article.id ? 'Update' : 'Add'} article ${id}`);
+  const file = path.join(articlesDir, `${id}.yaml`);
+  let before: Article | null = null;
+  let beforeBroken = false;
+  try {
+    const old = await fs.readFile(file, 'utf-8');
+    try {
+      const parsed = yaml.load(old);
+      if (parsed && typeof parsed === 'object') before = { id, ...(parsed as object) } as Article;
+      else beforeBroken = true;
+    } catch {
+      beforeBroken = true;
+    }
+  } catch {
+    // new article
+  }
+  await fs.writeFile(file, content, 'utf-8');
+  const actions = beforeBroken
+    ? [rawUpdateAction(id, finalArticle.name)]
+    : describeArticleChange(before, yamlData as unknown as Article);
+  await commitData(formatCommit(actions));
 
   return finalArticle;
 }
@@ -152,7 +171,7 @@ async function loadLocations(commit: boolean): Promise<string[]> {
     // Persist merged list back if it grew
     if (merged.length > stored.length) {
       await saveLocations(merged);
-      commitMsg = 'Update locations.yaml';
+      commitMsg = formatCommit([locationsAction()]);
     }
 
     result = merged;
@@ -164,7 +183,7 @@ async function loadLocations(commit: boolean): Promise<string[]> {
     ).sort();
     if (fromArticles.length > 0) {
       await saveLocations(fromArticles);
-      commitMsg = 'Create locations.yaml';
+      commitMsg = formatCommit([locationsAction()]);
     }
     result = fromArticles;
   }
@@ -183,13 +202,14 @@ export async function addLocation(location: string): Promise<string[]> {
   if (current.includes(location)) return current;
   const updated = [...current, location].sort();
   await saveLocations(updated);
-  await commitData(`Add location ${location}`);
+  await commitData(formatCommit([locationsAction(location)]));
   return updated;
 }
 
 // Delete article YAML and its photo
 export async function deleteArticle(id: string): Promise<void> {
   const articlesDir = path.join(config.data_path, 'articles');
+  const before = await getArticleById(id);
   // Try both .yaml and .yml
   for (const ext of ['.yaml', '.yml']) {
     try { await fs.unlink(path.join(articlesDir, `${id}${ext}`)); } catch {}
@@ -198,5 +218,7 @@ export async function deleteArticle(id: string): Promise<void> {
   for (const ext of ['.jpg', '.jpeg', '.png']) {
     try { await fs.unlink(path.join(articlesDir, 'photos', `${id}${ext}`)); } catch {}
   }
-  await commitData(`Delete article ${id}`);
+  await commitData(
+    formatCommit(describeArticleChange(before ?? ({ id, name: id } as Article), null))
+  );
 }
