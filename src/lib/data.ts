@@ -5,6 +5,7 @@ import { Article, PriceEntry } from '@/types';
 import { parseArticle, parsePricesLedger } from './parser';
 import { config } from './config';
 import { deriveMetalPricesFromArticles } from './calculator';
+import { commitData } from './git';
 
 const DATA_PATH = config.data_path;
 
@@ -121,6 +122,7 @@ export async function writeArticle(article: Article): Promise<Article> {
   }
   const content = yaml.dump(yamlData, { lineWidth: -1 });
   await fs.writeFile(path.join(articlesDir, `${id}.yaml`), content, 'utf-8');
+  await commitData(`${article.id ? 'Update' : 'Add'} article ${id}`);
 
   return finalArticle;
 }
@@ -130,6 +132,12 @@ export async function writeArticle(article: Article): Promise<Article> {
 const LOCATIONS_FILE = 'locations.yaml';
 
 export async function getLocations(): Promise<string[]> {
+  return loadLocations(true);
+}
+
+async function loadLocations(commit: boolean): Promise<string[]> {
+  let commitMsg = '';
+  let result: string[];
   const filePath = path.join(DATA_PATH, LOCATIONS_FILE);
   try {
     const content = await fs.readFile(filePath, 'utf-8');
@@ -144,9 +152,10 @@ export async function getLocations(): Promise<string[]> {
     // Persist merged list back if it grew
     if (merged.length > stored.length) {
       await saveLocations(merged);
+      commitMsg = 'Update locations.yaml';
     }
 
-    return merged;
+    result = merged;
   } catch {
     // File doesn't exist yet — seed from articles
     const articles = await getArticles();
@@ -155,9 +164,12 @@ export async function getLocations(): Promise<string[]> {
     ).sort();
     if (fromArticles.length > 0) {
       await saveLocations(fromArticles);
+      commitMsg = 'Create locations.yaml';
     }
-    return fromArticles;
+    result = fromArticles;
   }
+  if (commit && commitMsg) await commitData(commitMsg);
+  return result;
 }
 
 export async function saveLocations(locations: string[]): Promise<void> {
@@ -167,10 +179,11 @@ export async function saveLocations(locations: string[]): Promise<void> {
 }
 
 export async function addLocation(location: string): Promise<string[]> {
-  const current = await getLocations();
+  const current = await loadLocations(false);
   if (current.includes(location)) return current;
   const updated = [...current, location].sort();
   await saveLocations(updated);
+  await commitData(`Add location ${location}`);
   return updated;
 }
 
@@ -185,4 +198,5 @@ export async function deleteArticle(id: string): Promise<void> {
   for (const ext of ['.jpg', '.jpeg', '.png']) {
     try { await fs.unlink(path.join(articlesDir, 'photos', `${id}${ext}`)); } catch {}
   }
+  await commitData(`Delete article ${id}`);
 }

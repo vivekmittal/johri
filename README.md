@@ -299,3 +299,7 @@ make clean-all                Delete .next and node_modules
 ```
 
 All targets also accept `JOHRI_CONFIG=<path>` and `PORT=<number>`.
+
+## Commit on save
+
+Set `JOHRI_GIT_COMMIT=1` to commit each UI save in the data repo, and `JOHRI_GIT_PUSH=1` to also push it. The data directory must be a git clone with an upstream branch and a git `user.name`/`user.email` configured.

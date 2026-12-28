@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import path from 'path';
 import fs from 'fs/promises';
 import { config } from '@/lib/config';
+import { commitData, CommitError } from '@/lib/git';
 
 const DATA_PATH = config.data_path;
 
@@ -52,9 +53,13 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'content must be a string' }, { status: 400 });
     }
     await fs.writeFile(resolved, content, 'utf-8');
+    await commitData(`Edit ${path.relative(DATA_PATH, resolved)}`);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('Error saving file:', error);
+    if (error instanceof CommitError) {
+      return NextResponse.json({ error: `Saved, but the git commit failed: ${error.message}` }, { status: 500 });
+    }
     return NextResponse.json({ error: 'Failed to save file' }, { status: 500 });
   }
 }

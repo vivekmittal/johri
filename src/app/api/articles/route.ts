@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { CommitError } from '@/lib/git';
 import { getArticles, getEnrichedPriceHistory, writeArticle } from '@/lib/data';
 import { getLatestPrices, getArticleValue } from '@/lib/calculator';
 import { ArticleWithValue } from '@/types';
@@ -47,6 +48,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ...saved, current_value, gain_loss, gain_loss_pct }, { status: 201 });
   } catch (error) {
     console.error('Error creating article:', error);
+    if (error instanceof CommitError) {
+      return NextResponse.json({ error: `Saved, but the git commit failed: ${error.message}` }, { status: 500 });
+    }
     return NextResponse.json({ error: 'Failed to create article' }, { status: 500 });
   }
 }

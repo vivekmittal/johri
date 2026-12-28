@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import path from 'path';
 import fs from 'fs/promises';
 import { config } from '@/lib/config';
+import { commitData, CommitError } from '@/lib/git';
 
 const DATA_PATH = config.data_path;
 
@@ -71,10 +72,14 @@ notes: ""
 
     await fs.mkdir(path.dirname(resolved), { recursive: true });
     await fs.writeFile(resolved, template, 'utf-8');
+    await commitData(`Create ${path.relative(DATA_PATH, resolved)}`);
 
     return NextResponse.json({ ok: true, path: filename });
   } catch (error) {
     console.error('Error creating file:', error);
+    if (error instanceof CommitError) {
+      return NextResponse.json({ error: `Saved, but the git commit failed: ${error.message}` }, { status: 500 });
+    }
     return NextResponse.json({ error: 'Failed to create file' }, { status: 500 });
   }
 }
