@@ -2,6 +2,7 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArticleWithValue } from '@/types';
+import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import ArticleEditorModal from './ArticleEditorModal';
 
 interface ArticleDetailActionsProps {
@@ -13,6 +14,7 @@ export default function ArticleDetailActions({ article }: ArticleDetailActionsPr
   const [editorOpen, setEditorOpen] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const handleSave = useCallback((saved: ArticleWithValue) => {
     setEditorOpen(false);
@@ -26,16 +28,15 @@ export default function ArticleDetailActions({ article }: ArticleDetailActionsPr
 
   const handleDelete = useCallback(async () => {
     setDeleting(true);
+    setDeleteError(null);
     try {
       const res = await fetch(`/api/articles/${article.id}`, { method: 'DELETE' });
-      if (res.ok) {
-        router.push('/articles');
-      }
+      if (!res.ok) throw new Error(String(res.status));
+      router.push('/articles');
     } catch {
-      // silent fail
+      setDeleteError('Could not delete. Nothing was removed. Try again.');
     } finally {
       setDeleting(false);
-      setDeleteConfirm(false);
     }
   }, [article.id, router]);
 
@@ -55,7 +56,7 @@ export default function ArticleDetailActions({ article }: ArticleDetailActionsPr
         </button>
         <button
           type="button"
-          onClick={() => setDeleteConfirm(true)}
+          onClick={() => { setDeleteError(null); setDeleteConfirm(true); }}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80"
           style={{ background: 'var(--base)', color: 'var(--danger)', border: '1px solid var(--line)' }}
         >
@@ -74,48 +75,14 @@ export default function ArticleDetailActions({ article }: ArticleDetailActionsPr
         />
       )}
 
-      {deleteConfirm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(0,0,0,0.7)' }}
-        >
-          <div
-            className="w-full max-w-sm rounded-xl p-6 space-y-4"
-            style={{ background: 'var(--panel)', border: '1px solid var(--line)' }}
-          >
-            <h3 className="text-base font-semibold" style={{ color: 'var(--text)' }}>
-              Delete Article
-            </h3>
-            <p className="text-sm" style={{ color: 'var(--muted)' }}>
-              Are you sure you want to delete{' '}
-              <span style={{ color: 'var(--text)', fontWeight: 600 }}>
-                {article.name}
-              </span>
-              ? This cannot be undone.
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                type="button"
-                onClick={() => setDeleteConfirm(false)}
-                disabled={deleting}
-                className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
-                style={{ background: 'var(--base)', color: 'var(--muted)', border: '1px solid var(--line)' }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting}
-                className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
-                style={{ background: 'var(--danger)', color: 'var(--base)' }}
-              >
-                {deleting ? 'Deleting…' : 'Delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDeleteDialog
+        open={deleteConfirm}
+        itemName={article.name}
+        onCancel={() => { setDeleteConfirm(false); setDeleteError(null); }}
+        onConfirm={handleDelete}
+        busy={deleting}
+        error={deleteError}
+      />
     </>
   );
 }
