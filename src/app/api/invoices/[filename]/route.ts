@@ -9,6 +9,7 @@ export async function GET(
 ) {
   const { filename: raw } = await params;
   const filename = path.basename(raw); // prevent traversal
+  if (!filename || filename.startsWith('.')) return new NextResponse(null, { status: 404 });
   const filePath = path.join(config.data_path, 'articles', 'invoices', filename);
   try {
     const data = await fs.readFile(filePath);

@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { config } from '@/lib/config';
 import { commitData, CommitError } from '@/lib/git';
+import { assertDirectlyIn, safeStem } from '@/lib/safe-path';
 import { formatCommit, photoAction } from '@/lib/commit-message';
 
 // POST /api/photos/upload
@@ -13,7 +14,8 @@ export async function POST(request: Request) {
   try {
     const formData = await request.formData();
     const photo = formData.get('photo') as Blob | null;
-    const name = (formData.get('name') as string | null) || `photo-${Date.now()}`;
+    const rawName = formData.get('name');
+    const name = safeStem(rawName) || `photo-${Date.now()}`;
 
     if (!photo) {
       return NextResponse.json({ error: 'No photo provided' }, { status: 400 });
@@ -24,7 +26,9 @@ export async function POST(request: Request) {
 
     const filename = `${name}.jpg`;
     const buffer = Buffer.from(await photo.arrayBuffer());
-    await fs.writeFile(path.join(photosDir, filename), buffer);
+    const target = path.join(photosDir, filename);
+    assertDirectlyIn(photosDir, target);
+    await fs.writeFile(target, buffer);
     await commitData(formatCommit([photoAction(name)]));
 
     return NextResponse.json({ filename });
