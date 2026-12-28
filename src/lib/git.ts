@@ -36,6 +36,8 @@ async function doCommit(message: string): Promise<void> {
       await git(['pull', '--rebase']);
       await git(['push']);
     } catch (e) {
+      // A conflicting rebase would leave the repo mid-rebase and block later saves.
+      await git(['rebase', '--abort']).catch(() => undefined);
       console.error('[johri] git push failed; commit stays local:', (e as Error).message);
     }
   }
