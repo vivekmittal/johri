@@ -127,7 +127,7 @@ export default function PhotoUploader({ articleName, currentPhotoUrl, onChange }
   if (srcImage) {
     return (
       <div className="space-y-3">
-        <div className="rounded-lg overflow-hidden" style={{ background: 'var(--bg-secondary)' }}>
+        <div className="rounded-lg overflow-hidden" style={{ background: 'var(--base)' }}>
           <ReactCrop crop={crop} onChange={(c) => setCrop(c)} onComplete={(c) => setCompletedCrop(c)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -139,17 +139,17 @@ export default function PhotoUploader({ articleName, currentPhotoUrl, onChange }
             />
           </ReactCrop>
         </div>
-        {uploadError && <p className="text-xs" style={{ color: 'var(--red)' }}>{uploadError}</p>}
+        {uploadError && <p className="text-xs" style={{ color: 'var(--danger)' }}>{uploadError}</p>}
         <div className="flex gap-2">
           <button type="button" onClick={applyCrop} disabled={uploading}
             className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
-            style={{ background: 'var(--gold)', color: '#0F1623' }}>
+            style={{ background: 'var(--cyan)', color: 'var(--base)' }}>
             {uploading ? 'Uploading…' : 'Apply & Upload'}
           </button>
           <button type="button" disabled={uploading}
             onClick={() => { setSrcImage(null); }}
             className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
-            style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}>
+            style={{ background: 'var(--base)', color: 'var(--muted)', border: '1px solid var(--line)' }}>
             Cancel
           </button>
         </div>
@@ -161,7 +161,7 @@ export default function PhotoUploader({ articleName, currentPhotoUrl, onChange }
   if (previewUrl) {
     return (
       <div className="space-y-2">
-        <div className="relative rounded-lg overflow-hidden h-40" style={{ background: 'var(--bg-secondary)' }}>
+        <div className="relative rounded-lg overflow-hidden h-40" style={{ background: 'var(--base)' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={previewUrl} alt="Uploaded photo" className="w-full h-full object-cover" />
           <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium"
@@ -172,12 +172,12 @@ export default function PhotoUploader({ articleName, currentPhotoUrl, onChange }
         <div className="flex gap-2">
           <button type="button" onClick={openFilePicker}
             className="px-3 py-1.5 rounded-lg text-xs font-medium transition-opacity hover:opacity-80"
-            style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}>
+            style={{ background: 'var(--base)', color: 'var(--muted)', border: '1px solid var(--line)' }}>
             Replace Photo
           </button>
           <button type="button" onClick={handleRemove}
             className="px-3 py-1.5 rounded-lg text-xs font-medium transition-opacity hover:opacity-80"
-            style={{ background: 'var(--bg-secondary)', color: 'var(--red)', border: '1px solid var(--border)' }}>
+            style={{ background: 'var(--base)', color: 'var(--danger)', border: '1px solid var(--line)' }}>
             Remove Photo
           </button>
         </div>
@@ -190,19 +190,19 @@ export default function PhotoUploader({ articleName, currentPhotoUrl, onChange }
   if (showExisting && currentPhotoUrl) {
     return (
       <div className="space-y-2">
-        <div className="relative rounded-lg overflow-hidden h-40" style={{ background: 'var(--bg-secondary)' }}>
+        <div className="relative rounded-lg overflow-hidden h-40" style={{ background: 'var(--base)' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={currentPhotoUrl} alt="Current photo" className="w-full h-full object-cover" />
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={openFilePicker}
             className="px-3 py-1.5 rounded-lg text-xs font-medium transition-opacity hover:opacity-80"
-            style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}>
+            style={{ background: 'var(--base)', color: 'var(--muted)', border: '1px solid var(--line)' }}>
             Replace Photo
           </button>
           <button type="button" onClick={handleRemove}
             className="px-3 py-1.5 rounded-lg text-xs font-medium transition-opacity hover:opacity-80"
-            style={{ background: 'var(--bg-secondary)', color: 'var(--red)', border: '1px solid var(--border)' }}>
+            style={{ background: 'var(--base)', color: 'var(--danger)', border: '1px solid var(--line)' }}>
             Remove Photo
           </button>
         </div>
@@ -215,8 +215,8 @@ export default function PhotoUploader({ articleName, currentPhotoUrl, onChange }
   return (
     <div>
       <div
-        className="border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors hover:border-(--gold)"
-        style={{ borderColor: 'var(--border)', background: 'var(--bg-secondary)' }}
+        className="border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors hover:border-(--cyan)"
+        style={{ borderColor: 'var(--line)', background: 'var(--base)' }}
         onDrop={onDrop}
         onDragOver={(e) => e.preventDefault()}
         onClick={openFilePicker}
@@ -225,8 +225,8 @@ export default function PhotoUploader({ articleName, currentPhotoUrl, onChange }
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
-        <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>Upload photo</span>
-        <span className="text-xs" style={{ color: 'var(--text-secondary)', opacity: 0.6 }}>Drag & drop or click to browse</span>
+        <span className="text-sm" style={{ color: 'var(--muted)' }}>Upload photo</span>
+        <span className="text-xs" style={{ color: 'var(--muted)', opacity: 0.6 }}>Drag & drop or click to browse</span>
       </div>
       <input ref={fileInputRef} type="file" accept="image/*" onChange={onFileChange} className="hidden" />
     </div>

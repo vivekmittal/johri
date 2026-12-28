@@ -92,7 +92,7 @@ export default function ArticlesManager({ initialArticles }: ArticlesManagerProp
           <svg
             className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
             fill="none" stroke="currentColor" viewBox="0 0 24 24"
-            style={{ color: 'var(--text-secondary)' }}
+            style={{ color: 'var(--muted)' }}
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
           </svg>
@@ -103,9 +103,9 @@ export default function ArticlesManager({ initialArticles }: ArticlesManagerProp
             placeholder="Search by name, type, location…"
             className="w-full pl-9 pr-4 py-2 rounded-lg text-sm outline-none"
             style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border)',
-              color: 'var(--text-primary)',
+              background: 'var(--panel)',
+              border: '1px solid var(--line)',
+              color: 'var(--text)',
             }}
           />
         </div>
@@ -117,9 +117,9 @@ export default function ArticlesManager({ initialArticles }: ArticlesManagerProp
             onChange={(e) => setLocationFilter(e.target.value)}
             className="px-3 py-2 rounded-lg text-sm outline-none"
             style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border)',
-              color: locationFilter ? 'var(--text-primary)' : 'var(--text-secondary)',
+              background: 'var(--panel)',
+              border: '1px solid var(--line)',
+              color: locationFilter ? 'var(--text)' : 'var(--muted)',
             }}
           >
             <option value="">All Locations</option>
@@ -133,7 +133,7 @@ export default function ArticlesManager({ initialArticles }: ArticlesManagerProp
           type="button"
           onClick={handleAddClick}
           className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-90 whitespace-nowrap"
-          style={{ background: 'var(--gold)', color: '#0F1623' }}
+          style={{ background: 'var(--cyan)', color: 'var(--base)' }}
         >
           + Add Article
         </button>
@@ -143,18 +143,18 @@ export default function ArticlesManager({ initialArticles }: ArticlesManagerProp
       {articles.length === 0 ? (
         <div
           className="rounded-xl p-8 text-center"
-          style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--panel)', border: '1px solid var(--line)' }}
         >
-          <p style={{ color: 'var(--text-secondary)' }}>
+          <p style={{ color: 'var(--muted)' }}>
             No articles yet. Click &quot;Add Article&quot; to add your first piece.
           </p>
         </div>
       ) : filtered.length === 0 ? (
         <div
           className="rounded-xl p-8 text-center"
-          style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--panel)', border: '1px solid var(--line)' }}
         >
-          <p style={{ color: 'var(--text-secondary)' }}>No articles match your search.</p>
+          <p style={{ color: 'var(--muted)' }}>No articles match your search.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -186,14 +186,14 @@ export default function ArticlesManager({ initialArticles }: ArticlesManagerProp
         >
           <div
             className="w-full max-w-sm rounded-xl p-6 space-y-4"
-            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--panel)', border: '1px solid var(--line)' }}
           >
-            <h3 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+            <h3 className="text-base font-semibold" style={{ color: 'var(--text)' }}>
               Delete Article
             </h3>
-            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+            <p className="text-sm" style={{ color: 'var(--muted)' }}>
               Are you sure you want to delete{' '}
-              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+              <span style={{ color: 'var(--text)', fontWeight: 600 }}>
                 {deleteTarget?.name ?? deleteConfirm}
               </span>
               ? This cannot be undone.
@@ -204,7 +204,7 @@ export default function ArticlesManager({ initialArticles }: ArticlesManagerProp
                 onClick={() => setDeleteConfirm(null)}
                 disabled={deleting}
                 className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
-                style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+                style={{ background: 'var(--base)', color: 'var(--muted)', border: '1px solid var(--line)' }}
               >
                 Cancel
               </button>
@@ -213,7 +213,7 @@ export default function ArticlesManager({ initialArticles }: ArticlesManagerProp
                 onClick={handleDeleteConfirm}
                 disabled={deleting}
                 className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
-                style={{ background: 'var(--red)', color: '#fff' }}
+                style={{ background: 'var(--danger)', color: 'var(--base)' }}
               >
                 {deleting ? 'Deleting…' : 'Delete'}
               </button>

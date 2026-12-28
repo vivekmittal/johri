@@ -117,17 +117,17 @@ export default function EditorPage() {
 
       <div
         className="flex rounded-xl overflow-hidden"
-        style={{ border: '1px solid var(--border)', height: 'calc(100vh - 180px)', minHeight: '500px' }}
+        style={{ border: '1px solid var(--line)', height: 'calc(100vh - 180px)', minHeight: '500px' }}
       >
         {/* File tree */}
         <div
           className="w-56 flex-shrink-0 flex flex-col"
-          style={{ background: 'var(--bg-secondary)', borderRight: '1px solid var(--border)' }}
+          style={{ background: 'var(--base)', borderRight: '1px solid var(--line)' }}
         >
           {/* Prices file */}
           {pricesFile && (
-            <div style={{ borderBottom: '1px solid var(--border)' }}>
-              <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+            <div style={{ borderBottom: '1px solid var(--line)' }}>
+              <p className="px-4 pt-3 pb-1 eyebrow" style={{ color: 'var(--muted)' }}>
                 Prices
               </p>
               <FileTreeItem
@@ -142,13 +142,13 @@ export default function EditorPage() {
           {/* Article files */}
           <div className="flex-1 overflow-y-auto">
             <div className="flex items-center justify-between px-4 pt-3 pb-1">
-              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+              <p className="eyebrow" style={{ color: 'var(--muted)' }}>
                 Articles
               </p>
               <button
                 onClick={() => setShowNewFileInput((v) => !v)}
                 className="text-xs px-1.5 py-0.5 rounded transition-colors hover:opacity-80"
-                style={{ background: 'rgba(201,168,76,0.15)', color: 'var(--gold)' }}
+                style={{ background: 'var(--active)', color: 'var(--cyan)' }}
                 title="New article"
               >
                 + New
@@ -169,12 +169,12 @@ export default function EditorPage() {
                   }}
                   className="w-full rounded px-2 py-1 text-xs outline-none"
                   style={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
-                    color: 'var(--text-primary)',
+                    background: 'var(--panel)',
+                    border: '1px solid var(--line)',
+                    color: 'var(--text)',
                   }}
                 />
-                <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
+                <p className="text-xs mt-1" style={{ color: 'var(--muted)' }}>
                   Press Enter to create
                 </p>
               </div>
@@ -193,21 +193,21 @@ export default function EditorPage() {
         </div>
 
         {/* Editor area */}
-        <div className="flex-1 flex flex-col" style={{ background: 'var(--bg-card)' }}>
+        <div className="flex-1 flex flex-col" style={{ background: 'var(--panel)' }}>
           {/* Toolbar */}
           <div
             className="flex items-center justify-between px-4 py-2 flex-shrink-0"
-            style={{ borderBottom: '1px solid var(--border)' }}
+            style={{ borderBottom: '1px solid var(--line)' }}
           >
-            <span className="text-sm font-mono" style={{ color: selectedFile ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+            <span className="text-sm font-mono" style={{ color: selectedFile ? 'var(--text)' : 'var(--muted)' }}>
               {selectedFile || 'Select a file to edit'}
               {isDirty && selectedFile && (
-                <span className="ml-2 text-xs" style={{ color: 'var(--gold)' }}>● unsaved</span>
+                <span className="ml-2 text-xs" style={{ color: 'var(--cyan)' }}>● unsaved</span>
               )}
             </span>
             <div className="flex items-center gap-3">
               {errorMsg && (
-                <span className="text-xs" style={{ color: 'var(--red)' }}>{errorMsg}</span>
+                <span className="text-xs" style={{ color: 'var(--danger)' }}>{errorMsg}</span>
               )}
               {status === 'saved' && (
                 <span className="text-xs" style={{ color: 'var(--green)' }}>Saved</span>
@@ -216,7 +216,7 @@ export default function EditorPage() {
                 onClick={saveFile}
                 disabled={!selectedFile || status === 'saving' || !isDirty}
                 className="text-xs px-3 py-1.5 rounded font-medium transition-all disabled:opacity-40"
-                style={{ background: 'var(--gold)', color: '#0F1623' }}
+                style={{ background: 'var(--cyan)', color: 'var(--base)' }}
               >
                 {status === 'saving' ? 'Saving…' : 'Save'}
               </button>
@@ -226,13 +226,13 @@ export default function EditorPage() {
           {/* Textarea */}
           {!selectedFile ? (
             <div className="flex-1 flex items-center justify-center">
-              <p style={{ color: 'var(--text-secondary)' }} className="text-sm">
+              <p style={{ color: 'var(--muted)' }} className="text-sm">
                 Select a file from the sidebar to start editing
               </p>
             </div>
           ) : status === 'loading' ? (
             <div className="flex-1 flex items-center justify-center">
-              <p style={{ color: 'var(--text-secondary)' }} className="text-sm">Loading…</p>
+              <p style={{ color: 'var(--muted)' }} className="text-sm">Loading…</p>
             </div>
           ) : (
             <textarea
@@ -242,7 +242,7 @@ export default function EditorPage() {
               className="flex-1 w-full p-4 font-mono text-sm resize-none outline-none"
               style={{
                 background: 'transparent',
-                color: 'var(--text-primary)',
+                color: 'var(--text)',
                 lineHeight: '1.6',
                 tabSize: 2,
               }}
@@ -251,7 +251,7 @@ export default function EditorPage() {
         </div>
       </div>
 
-      <p className="mt-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
+      <p className="mt-2 text-xs" style={{ color: 'var(--muted)' }}>
         Tip: Changes are written directly to your data directory. Use Cmd+S / Ctrl+S to save.
       </p>
     </div>
@@ -274,9 +274,9 @@ function FileTreeItem({
       onClick={onClick}
       className="w-full text-left px-4 py-2 text-xs font-mono transition-colors"
       style={{
-        background: isSelected ? 'rgba(201,168,76,0.12)' : 'transparent',
-        color: isSelected ? 'var(--gold)' : 'var(--text-secondary)',
-        borderLeft: isSelected ? '2px solid var(--gold)' : '2px solid transparent',
+        background: isSelected ? 'var(--active)' : 'transparent',
+        color: isSelected ? 'var(--cyan)' : 'var(--muted)',
+        borderLeft: isSelected ? '2px solid var(--cyan)' : '2px solid transparent',
       }}
     >
       {label}

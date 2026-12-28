@@ -5,12 +5,10 @@ interface HeaderProps {
 
 export default function Header({ title, subtitle }: HeaderProps) {
   return (
-    <div className="mb-6">
-      <h1 className="text-2xl font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-        {title}
-      </h1>
+    <div className="mb-8">
+      <h1>{title}</h1>
       {subtitle && (
-        <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+        <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>
           {subtitle}
         </p>
       )}

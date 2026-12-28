@@ -1,25 +1,33 @@
 @import "tailwindcss";
 
-/* ── Design tokens ──────────────────────────────────────────────── */
+/* Design tokens, matched to the BRNX dashboard */
 :root {
-  --bg-primary: #0F1623;
-  --bg-secondary: #1A2333;
-  --bg-card: #1E2A3B;
-  --border: #2A3A52;
-  --gold: #C9A84C;
-  --gold-light: #E2C97A;
-  --gold-dark: #A8872C;
-  --text-primary: #F0F4FF;
-  --text-secondary: #8A9BB8;
-  --green: #4CAF82;
-  --red: #E05252;
+  color-scheme: dark;
+  --text: #f0f3fa;
+  --muted: #a0acc2;
+  --line: #283348;
+  --line-strong: #476178;
+  --base: #101522;
+  --panel: #151e30;
+  --raised: #1b2a40;
+  --active: #243950;
+  --cyan: #83e5f5;
+  --amber: #ffcc87;
+  --violet: #bbabfc;
+  --green: #a4e4b9;
+  --danger: #ffb0a1;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
 
-/* ── Base overrides (inside a layer so utilities still win) ─────── */
+@theme inline {
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+
 @layer base {
   html, body {
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
+    background: radial-gradient(ellipse at 42% 0, #141e34, transparent 52rem), #0b111e;
+    background-attachment: fixed;
+    color: var(--text);
     font-family: Inter, system-ui, sans-serif;
     max-width: 100vw;
     overflow-x: hidden;
@@ -30,21 +38,52 @@
     text-decoration: none;
   }
 
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+  h1 {
+    font-size: clamp(32px, 5vw, 46px);
+    font-weight: 620;
+    letter-spacing: -0.052em;
+    line-height: 1.05;
   }
 
-  ::-webkit-scrollbar-track {
-    background: var(--bg-secondary);
+  h2 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.023em;
   }
 
-  ::-webkit-scrollbar-thumb {
-    background: var(--border);
-    border-radius: 3px;
+  :focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
   }
 
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--gold-dark);
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--cyan) !important;
   }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--line-strong); }
 }
+
+.mono { font-family: var(--mono); }
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.hover-link:hover { color: var(--cyan); }
+.nav-tabs { scrollbar-width: none; }
+.nav-tabs::-webkit-scrollbar { display: none; }

@@ -12,13 +12,13 @@ import { MetalDistribution } from '@/types';
 import { formatINR } from '@/lib/format';
 
 const COLORS: Record<string, string> = {
-  GOLD: '#C9A84C',
-  SILVER: '#A8B4C8',
-  PLATINUM: '#7B92B0',
-  DIAMOND: '#81D4FA',
+  GOLD: '#ffcc87',
+  SILVER: '#a0acc2',
+  PLATINUM: '#bbabfc',
+  DIAMOND: '#83e5f5',
 };
 
-const DEFAULT_COLORS = ['#C9A84C', '#A8B4C8', '#7B92B0', '#81D4FA', '#80CBC4'];
+const DEFAULT_COLORS = ['#ffcc87', '#a0acc2', '#bbabfc', '#83e5f5', '#a4e4b9'];
 
 interface MetalDistributionChartProps {
   data: MetalDistribution[];
@@ -36,13 +36,13 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Toolti
     return (
       <div
         className="rounded-lg px-3 py-2 text-sm shadow-xl"
-        style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}
+        style={{ background: 'var(--base)', border: '1px solid var(--line)' }}
       >
-        <p className="font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
+        <p className="font-semibold mb-1" style={{ color: 'var(--text)' }}>
           {d.metal}
         </p>
-        <p style={{ color: 'var(--gold)' }}>{formatINR(d.value)}</p>
-        <p style={{ color: 'var(--text-secondary)' }}>{d.percentage}%</p>
+        <p style={{ color: 'var(--cyan)' }}>{formatINR(d.value)}</p>
+        <p style={{ color: 'var(--muted)' }}>{d.percentage}%</p>
       </div>
     );
   }
@@ -52,7 +52,7 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: Toolti
 export default function MetalDistributionChart({ data }: MetalDistributionChartProps) {
   if (!data || data.length === 0) {
     return (
-      <div className="flex items-center justify-center h-48" style={{ color: 'var(--text-secondary)' }}>
+      <div className="flex items-center justify-center h-48" style={{ color: 'var(--muted)' }}>
         No data
       </div>
     );
@@ -81,7 +81,7 @@ export default function MetalDistributionChart({ data }: MetalDistributionChartP
         <Tooltip content={<CustomTooltip />} />
         <Legend
           formatter={(value) => (
-            <span style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>{value}</span>
+            <span style={{ color: 'var(--muted)', fontSize: '12px' }}>{value}</span>
           )}
         />
       </PieChart>
