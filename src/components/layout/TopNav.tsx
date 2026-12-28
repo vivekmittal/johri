@@ -15,7 +15,9 @@ const tabs = [
 export default function TopNav() {
   const pathname = usePathname();
   const isActive = (href: string) =>
-    href === '/' ? pathname === '/' || pathname.startsWith('/activity') : pathname.startsWith(href);
+    href === '/' ? pathname === '/' || pathname.startsWith('/activity')
+    : href === '/locations' ? pathname.startsWith('/locations') || pathname.startsWith('/tally')
+    : pathname.startsWith(href);
 
   return (
     <header

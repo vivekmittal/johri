@@ -21,9 +21,18 @@ export async function GET() {
       // articles dir may not exist yet
     }
 
+    let hasTallies = false;
+    try {
+      await fs.access(path.join(DATA_PATH, 'tallies.yaml'));
+      hasTallies = true;
+    } catch {
+      // no tally has been saved yet
+    }
+
     const files = [
       ...articleFiles.map((f) => ({ path: `articles/${f}`, type: 'article' as const })),
       { path: 'prices.ledger', type: 'prices' as const },
+      ...(hasTallies ? [{ path: 'tallies.yaml', type: 'tallies' as const }] : []),
     ];
 
     return NextResponse.json(files);

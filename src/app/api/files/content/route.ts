@@ -36,6 +36,7 @@ function describeFileEdit(rel: string, oldText: string | null, newText: string):
   }
   if (norm === 'prices.ledger') return describePricesChange(oldText ?? '', newText);
   if (norm === 'locations.yaml') return [locationsAction()];
+  if (norm === 'tallies.yaml') return [editAction('tallies.yaml')];
   return [editAction(norm)];
 }
 

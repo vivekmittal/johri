@@ -84,3 +84,16 @@ export interface DashboardSummary {
   networth_history: ValuePoint[];
   invoice_summary: InvoiceSummary;
 }
+
+// ── Locations and tallies ────────────────────────────────────────────────────
+
+export type LocationKind = 'bank' | 'home' | 'worn' | 'place';
+
+// One locker visit: which pieces were seen, which were not.
+export interface TallyEntry {
+  date: string;          // ISO timestamp
+  location: string;
+  present: string[];     // article ids
+  missing: string[];     // article ids
+  note?: string;
+}

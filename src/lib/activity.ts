@@ -20,6 +20,23 @@ export interface ActivityMove {
   name: string;
   from?: string;
   to?: string;
+  date: string; // YYYY-MM-DD of the commit
+}
+
+export interface ActivityTally {
+  location: string;
+  present: number;
+  total: number;
+  missing: { id: string; name: string }[];
+  note?: string;
+}
+
+// Anything that is not a move or a tally: add, bill, photo, update, delete, prices, locations, edit.
+export interface ActivityAction {
+  action: string;
+  id?: string;
+  name?: string;
+  detail?: string; // bill file, changed fields, metals, location, path
 }
 
 export interface ActivityEntry {
@@ -28,7 +45,10 @@ export interface ActivityEntry {
   author: string;
   message: string;
   changes: ActivityChange[]; // every piece touched
-  moves: ActivityMove[]; // location changes
+  moves: ActivityMove[]; // location changes (and first placements)
+  tallies: ActivityTally[]; // locker visits
+  actions: ActivityAction[]; // other structured actions, read from trailers
+  structured: boolean; // commit carries Johri- trailers
   notes: string[]; // "Prices updated", "Locations list updated"
 }
 
@@ -81,7 +101,7 @@ export async function getActivity(opts: Options = {}): Promise<ActivityResult> {
     [statusOut, diffOut] = await Promise.all([
       git([
         'log', '-n', String(limit), '--no-renames', '--date=iso-strict',
-        `--format=${SEP}%H|%ad|%an|%s%n%(trailers:key=Johri-Action,key=Johri-Article,key=Johri-From,key=Johri-To,key=Johri-Bill,key=Johri-Fields,unfold)`, '--name-status', ...pathspec,
+        `--format=${SEP}%H|%ad|%an|%s%n%(trailers:key=Johri-Action,key=Johri-Article,key=Johri-From,key=Johri-To,key=Johri-Bill,key=Johri-Fields,key=Johri-Location,key=Johri-Present,key=Johri-Missing,key=Johri-Note,key=Johri-Path,key=Johri-Metals,unfold)`, '--name-status', ...pathspec,
       ]),
       git([
         'log', '-n', String(limit), '--no-renames', '-p', '--unified=0',
@@ -108,6 +128,9 @@ export async function getActivity(opts: Options = {}): Promise<ActivityResult> {
         message: rest.join('|'),
         changes: [],
         moves: [],
+        tallies: [],
+        actions: [],
+        structured: false,
         notes: [],
       };
       byHash.set(hash, current);
@@ -119,7 +142,9 @@ export async function getActivity(opts: Options = {}): Promise<ActivityResult> {
     if (t) {
       const list = groups.get(current.hash) ?? [];
       if (t[1] === 'Action' || list.length === 0) list.push({});
-      list[list.length - 1][t[1]] = t[2].trim();
+      const g = list[list.length - 1];
+      // Missing can repeat, one line per piece.
+      g[t[1]] = t[1] === 'Missing' && g.Missing ? `${g.Missing}\n${t[2].trim()}` : t[2].trim();
       groups.set(current.hash, list);
       structured.add(current.hash);
       continue;
@@ -138,6 +163,8 @@ export async function getActivity(opts: Options = {}): Promise<ActivityResult> {
       current.notes.push('Prices updated');
     } else if (file === 'locations.yaml') {
       current.notes.push('Locations list updated');
+    } else if (file === 'tallies.yaml') {
+      current.notes.push('Tallies file edited');
     }
   }
 
@@ -145,15 +172,54 @@ export async function getActivity(opts: Options = {}): Promise<ActivityResult> {
   for (const [hash, list] of groups) {
     const entry = byHash.get(hash);
     if (!entry) continue;
+    entry.structured = true;
     for (const g of list) {
       const id = g.Article ?? '';
       const name = nameOf(id);
-      if (g.Action === 'move') {
-        entry.moves.push({ id, name, from: g.From || undefined, to: g.To && g.To !== 'none' ? g.To : undefined });
-      } else if (g.Action === 'add' && g.To) {
-        entry.moves.push({ id, name, to: g.To });
-      } else if (g.Action === 'bill') {
-        entry.notes.push(g.Bill === 'none' ? `Marked ${name} as no bill` : `Bill added for ${name}`);
+      const date = entry.date;
+      switch (g.Action) {
+        case 'move':
+          entry.moves.push({ id, name, date, from: g.From || undefined, to: g.To && g.To !== 'none' ? g.To : undefined });
+          break;
+        case 'add':
+          if (g.To) entry.moves.push({ id, name, date, to: g.To });
+          else entry.actions.push({ action: 'add', id, name });
+          break;
+        case 'bill':
+          entry.actions.push({ action: 'bill', id, name, detail: g.Bill });
+          break;
+        case 'photo':
+          entry.actions.push({ action: 'photo', id, name });
+          break;
+        case 'update':
+          entry.actions.push({ action: 'update', id, name, detail: g.Fields });
+          break;
+        case 'delete':
+          entry.actions.push({ action: 'delete', id, name });
+          break;
+        case 'prices':
+          entry.actions.push({ action: 'prices', detail: g.Metals });
+          break;
+        case 'locations':
+          entry.actions.push({ action: 'locations', detail: g.Location });
+          break;
+        case 'edit':
+          entry.actions.push({ action: 'edit', detail: g.Path });
+          break;
+        case 'tally': {
+          const missingIds = g.Missing ? g.Missing.split('\n').filter(Boolean) : [];
+          const present = Number(g.Present) || 0;
+          entry.tallies.push({
+            location: g.Location ?? '',
+            present,
+            total: present + missingIds.length,
+            missing: missingIds.map((mid) => ({ id: mid, name: nameOf(mid) })),
+            note: g.Note || undefined,
+          });
+          break;
+        }
+        default:
+          if (g.Action) entry.actions.push({ action: g.Action, id: id || undefined, name: id ? name : undefined });
       }
     }
   }
@@ -165,7 +231,7 @@ export async function getActivity(opts: Options = {}): Promise<ActivityResult> {
   let newLoc: string | undefined;
   const flush = () => {
     if (current && fileId && (oldLoc !== undefined || newLoc !== undefined) && oldLoc !== newLoc) {
-      current.moves.push({ id: fileId, name: nameOf(fileId), from: oldLoc, to: newLoc });
+      current.moves.push({ id: fileId, name: nameOf(fileId), date: current.date, from: oldLoc, to: newLoc });
     }
     oldLoc = undefined;
     newLoc = undefined;
@@ -199,11 +265,4 @@ export function describeMove(m: ActivityMove): string {
   return `Removed ${m.name} from ${m.from}`;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-// "2026-12-28" -> "28 Dec 2026"
-export function formatDay(iso: string): string {
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return iso;
-  return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
-}
+export { formatDay } from './format';

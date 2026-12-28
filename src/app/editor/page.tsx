@@ -5,7 +5,7 @@ import Header from '@/components/layout/Header';
 
 interface FileEntry {
   path: string;
-  type: 'article' | 'prices';
+  type: 'article' | 'prices' | 'tallies';
 }
 
 export default function EditorPage() {
@@ -107,6 +107,7 @@ export default function EditorPage() {
 
   const articleFiles = files.filter((f) => f.type === 'article');
   const pricesFile = files.find((f) => f.type === 'prices');
+  const talliesFile = files.find((f) => f.type === 'tallies');
 
   return (
     <div>
@@ -135,6 +136,21 @@ export default function EditorPage() {
                 label="prices.ledger"
                 isSelected={selectedFile === pricesFile.path}
                 onClick={() => openFile(pricesFile.path)}
+              />
+            </div>
+          )}
+
+          {/* Tallies file */}
+          {talliesFile && (
+            <div style={{ borderBottom: '1px solid var(--line)' }}>
+              <p className="px-4 pt-3 pb-1 eyebrow" style={{ color: 'var(--muted)' }}>
+                Tallies
+              </p>
+              <FileTreeItem
+                filePath={talliesFile.path}
+                label="tallies.yaml"
+                isSelected={selectedFile === talliesFile.path}
+                onClick={() => openFile(talliesFile.path)}
               />
             </div>
           )}
