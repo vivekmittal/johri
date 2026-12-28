@@ -6,14 +6,62 @@ import XIRRCard from '@/components/dashboard/XIRRCard';
 import NetworthHistoryChart from '@/components/dashboard/NetworthHistoryChart';
 import MetalDistributionChart from '@/components/dashboard/MetalDistributionChart';
 import { formatINR, formatPct } from '@/lib/format';
+import { getArticles, getEnrichedPriceHistory } from '@/lib/data';
+import {
+  getLatestPrices,
+  getArticleValue,
+  computeXIRR,
+  computeNetworthHistory,
+  computeMetalDistribution,
+} from '@/lib/calculator';
+
+// Data is read from the filesystem (the data repo), which Next's cache can't
+// track. Render on every request so edits show up without a server restart.
+export const dynamic = 'force-dynamic';
 
 async function getSummary(): Promise<DashboardSummary | null> {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/summary`, {
-      cache: 'no-store',
-    });
-    if (!res.ok) return null;
-    return res.json();
+    const articles = await getArticles();
+    const priceHistory = await getEnrichedPriceHistory(articles);
+    const latestPrices = getLatestPrices(priceHistory);
+
+    const total_invested = articles.reduce((s, a) => s + a.purchase_price, 0);
+    const current_value = articles.reduce((s, a) => s + getArticleValue(a, latestPrices), 0);
+    const total_gain_loss = current_value - total_invested;
+    const total_gain_loss_pct = total_invested > 0 ? (total_gain_loss / total_invested) * 100 : 0;
+
+    const today = new Date();
+    const xirrArticles = articles.filter(
+      (a) => a.purchase_price > 0 && getArticleValue(a, latestPrices) > 0
+    );
+    const xirrCurrentValue = xirrArticles.reduce((s, a) => s + getArticleValue(a, latestPrices), 0);
+    const cashflows = [
+      ...xirrArticles.map((a) => ({ date: new Date(a.purchase_date), amount: -a.purchase_price })),
+      { date: today, amount: xirrCurrentValue },
+    ];
+    const xirr = computeXIRR(cashflows);
+
+    const metal_distribution = computeMetalDistribution(articles, latestPrices);
+    const networth_history = computeNetworthHistory(articles, priceHistory);
+
+    const invoice_summary = { with_invoice: 0, without_invoice: 0, not_tagged: 0 };
+    for (const a of articles) {
+      const val = Math.round(getArticleValue(a, latestPrices));
+      if (a.invoice === null) invoice_summary.without_invoice += val;
+      else if (typeof a.invoice === 'string') invoice_summary.with_invoice += val;
+      else invoice_summary.not_tagged += val;
+    }
+
+    return {
+      total_invested: Math.round(total_invested),
+      current_value: Math.round(current_value),
+      total_gain_loss: Math.round(total_gain_loss),
+      total_gain_loss_pct: Math.round(total_gain_loss_pct * 100) / 100,
+      xirr: xirr !== null ? Math.round(xirr * 10000) / 10000 : null,
+      metal_distribution,
+      networth_history,
+      invoice_summary,
+    };
   } catch {
     return null;
   }

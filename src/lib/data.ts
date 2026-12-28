@@ -110,10 +110,14 @@ export async function writeArticle(article: Article): Promise<Article> {
 
   const finalArticle: Article = { ...article, id };
 
-  // Serialize to YAML (omit undefined/null/empty fields)
+  // Serialize to YAML (omit undefined/empty fields).
+  // `invoice` is special: null is a meaningful value ("No Bill") and must be
+  // persisted, so that it stays distinct from an absent field ("not tagged").
   const yamlData: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(finalArticle)) {
-    if (v !== undefined && v !== null && v !== '') yamlData[k] = v;
+    if (v === undefined || v === '') continue;
+    if (v === null && k !== 'invoice') continue;
+    yamlData[k] = v;
   }
   const content = yaml.dump(yamlData, { lineWidth: -1 });
   await fs.writeFile(path.join(articlesDir, `${id}.yaml`), content, 'utf-8');

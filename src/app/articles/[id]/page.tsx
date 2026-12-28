@@ -8,6 +8,18 @@ import Badge from '@/components/ui/Badge';
 import ArticleMetalChart from '@/components/articles/ArticleMetalChart';
 import ArticleDetailActions from '@/components/articles/ArticleDetailActions';
 import { formatINR, formatPct } from '@/lib/format';
+import { getArticleById, getArticles, getEnrichedPriceHistory } from '@/lib/data';
+import {
+  getLatestPrices,
+  getArticleValue,
+  computeArticleValueHistory,
+  computeArticleMetalValueHistory,
+  computeArticleMetalValues,
+} from '@/lib/calculator';
+
+// Data is read from the filesystem (the data repo), which Next's cache can't
+// track. Render on every request so edits show up without a server restart.
+export const dynamic = 'force-dynamic';
 
 interface ArticleDetailResponse {
   article: ArticleWithValue;
@@ -18,13 +30,24 @@ interface ArticleDetailResponse {
 
 async function getArticleDetail(id: string): Promise<ArticleDetailResponse | null> {
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/articles/${id}`,
-      { cache: 'no-store' }
-    );
-    if (res.status === 404) return null;
-    if (!res.ok) return null;
-    return res.json();
+    const [article, articles] = await Promise.all([getArticleById(id), getArticles()]);
+    if (!article) return null;
+
+    const priceHistory = await getEnrichedPriceHistory(articles);
+    const latestPrices = getLatestPrices(priceHistory);
+    const current_value = Math.round(getArticleValue(article, latestPrices));
+    const gain_loss = current_value - article.purchase_price;
+    const gain_loss_pct =
+      article.purchase_price > 0
+        ? Math.round((gain_loss / article.purchase_price) * 10000) / 100
+        : 0;
+
+    return {
+      article: { ...article, current_value, gain_loss, gain_loss_pct },
+      history: computeArticleValueHistory(article, priceHistory),
+      metalHistory: computeArticleMetalValueHistory(article, priceHistory),
+      metalValues: computeArticleMetalValues(article, latestPrices),
+    };
   } catch {
     return null;
   }
