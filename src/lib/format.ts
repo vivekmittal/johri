@@ -40,3 +40,20 @@ export function formatXIRR(rate: number | null): string {
   if (rate === null) return 'N/A';
   return formatPct(rate * 100);
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// "2026-12-28" -> "28 Dec 2026"
+export function formatDay(iso: string): string {
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return String(iso);
+  return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+}
+
+// "2026-12-28T10:00:00Z" -> "28 Dec" (this year) or "28 Dec 2025"
+export function formatShortDay(iso: string, now = new Date()): string {
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return String(iso);
+  const base = `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}`;
+  return Number(m[1]) === now.getFullYear() ? base : `${base} ${m[1]}`;
+}

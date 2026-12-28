@@ -4,7 +4,7 @@ import { Article } from '@/types';
 
 export type ActionName =
   | 'add' | 'move' | 'bill' | 'photo' | 'update' | 'delete'
-  | 'prices' | 'locations' | 'edit';
+  | 'prices' | 'locations' | 'tally' | 'edit';
 
 export interface CommitAction {
   action: ActionName;
@@ -12,7 +12,7 @@ export interface CommitAction {
   trailers: [string, string][]; // without the "Action" line; it is added by formatCommit
 }
 
-const PRIORITY: ActionName[] = ['add', 'delete', 'move', 'bill', 'photo', 'update', 'prices', 'locations', 'edit'];
+const PRIORITY: ActionName[] = ['add', 'delete', 'move', 'bill', 'photo', 'update', 'tally', 'prices', 'locations', 'edit'];
 
 export function sanitize(v: string): string {
   return String(v).replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
@@ -160,6 +160,20 @@ export function billAction(name: string, file: string): CommitAction {
 
 export function photoAction(name: string, id?: string): CommitAction {
   return { action: 'photo', subject: `Photo: ${sanitize(name)}`, trailers: [['Article', sanitize(id ?? name)]] };
+}
+
+// A locker visit. `missing` are article ids not found at the location.
+export function tallyAction(location: string, presentCount: number, missing: string[], note?: string): CommitAction {
+  const loc = sanitize(location);
+  const total = presentCount + missing.length;
+  const subject = missing.length === 0
+    ? `Tally: ${loc}, all ${total} present`
+    : `Tally: ${loc}, ${presentCount} of ${total} present`;
+  const trailers: [string, string][] = [['Location', loc], ['Present', String(presentCount)]];
+  for (const id of missing) trailers.push(['Missing', sanitize(id)]);
+  const n = note ? sanitize(note) : '';
+  if (n) trailers.push(['Note', n]);
+  return { action: 'tally', subject, trailers };
 }
 
 export function formatCommit(actions: CommitAction[]): string {

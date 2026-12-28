@@ -10,7 +10,12 @@ import { formatINR, formatPct } from '@/lib/format';
 import ActivityList from '@/components/register/ActivityList';
 import { getActivity } from '@/lib/activity';
 import { metalSummary } from '@/lib/register';
-import { getArticleById, getArticles, getEnrichedPriceHistory } from '@/lib/data';
+import { getArticleById, getArticles, getEnrichedPriceHistory, getLocations, getLocationKinds } from '@/lib/data';
+import Trail from '@/components/register/Trail';
+import { buildTrail } from '@/lib/flows';
+import { getTallies } from '@/lib/tally';
+import { indexTallies } from '@/lib/tally-calc';
+import { formatShortDay } from '@/lib/format';
 import {
   getLatestPrices,
   getArticleValue,
@@ -92,6 +97,13 @@ export default async function ArticleDetailPage({
   const { article, metalHistory, metalValues } = data;
   const activity = await getActivity({ limit: 100, articleId: article.id, names: { [article.id]: article.name } });
   const isPositive = article.gain_loss >= 0;
+  const locationNames = await getLocations().catch(() => [] as string[]);
+  const kinds = await getLocationKinds(locationNames);
+  const trail = buildTrail(
+    activity.entries.flatMap((e) => e.moves.filter((m) => m.id === article.id)),
+    article.purchase_date, article.location,
+  );
+  const lastSeen = indexTallies(await getTallies()).lastSeen[article.id];
 
   return (
     <div>
@@ -269,11 +281,22 @@ export default async function ArticleDetailPage({
 
         {/* Right column: stats + chart */}
         <div className="lg:col-span-2 space-y-4">
+          {/* Trail */}
+          <Card>
+            <h2 className="mb-4">Trail</h2>
+            <Trail stops={trail} kinds={kinds} />
+            {article.location && (
+              <p className="mt-4 font-mono text-[11px]" style={{ color: 'var(--muted)' }}>
+                {lastSeen ? `last seen in a tally on ${formatShortDay(lastSeen)}` : 'never tallied'}
+              </p>
+            )}
+          </Card>
+
           {/* History */}
           <Card>
             <h2 className="mb-4">History</h2>
             {activity.available ? (
-              <ActivityList entries={activity.entries} showAuthor={activity.multipleAuthors} hidePieces />
+              <ActivityList entries={activity.entries} showAuthor={activity.multipleAuthors} hidePieces kinds={kinds} photos={article.photo ? { [article.id]: article.photo } : {}} />
             ) : (
               <p className="text-sm" style={{ color: 'var(--muted)' }}>History is not available.</p>
             )}

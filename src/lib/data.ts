@@ -1,7 +1,8 @@
 import path from 'path';
 import fs from 'fs/promises';
 import yaml from 'js-yaml';
-import { Article, PriceEntry } from '@/types';
+import { Article, LocationKind, PriceEntry } from '@/types';
+import { kindOf } from './locations';
 import { parseArticle, parsePricesLedger } from './parser';
 import { config } from './config';
 import { deriveMetalPricesFromArticles } from './calculator';
@@ -191,9 +192,33 @@ async function loadLocations(commit: boolean): Promise<string[]> {
   return result;
 }
 
+// Optional `kinds:` map in locations.yaml, e.g. { "Delhi": "city" }.
+async function readKindOverrides(): Promise<Record<string, string>> {
+  try {
+    const content = await fs.readFile(path.join(DATA_PATH, LOCATIONS_FILE), 'utf-8');
+    const parsed = yaml.load(content) as { kinds?: Record<string, unknown> } | null;
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed?.kinds ?? {})) {
+      if (typeof v === 'string') out[k] = v;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+// Kind (bank, home, worn, place) of every given location.
+export async function getLocationKinds(names: string[]): Promise<Record<string, LocationKind>> {
+  const overrides = await readKindOverrides();
+  return Object.fromEntries(names.map((n) => [n, kindOf(n, overrides)]));
+}
+
 export async function saveLocations(locations: string[]): Promise<void> {
   const filePath = path.join(DATA_PATH, LOCATIONS_FILE);
-  const content = yaml.dump({ locations }, { lineWidth: -1 });
+  const kinds = await readKindOverrides();
+  const doc: Record<string, unknown> = { locations };
+  if (Object.keys(kinds).length > 0) doc.kinds = kinds;
+  const content = yaml.dump(doc, { lineWidth: -1 });
   await fs.writeFile(filePath, content, 'utf-8');
 }
 

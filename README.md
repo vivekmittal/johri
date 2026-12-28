@@ -188,6 +188,33 @@ metals:
 
 ---
 
+### Locations — `locations.yaml`
+
+```yaml
+locations:
+  - Axis Bank Locker
+  - Delhi
+  - Home Locker
+kinds:              # optional
+  Delhi: city
+```
+
+Each place has a kind that sets its icon: a name with "locker" or "bank" is a bank locker, "home" is home, "wear" is worn, anything else is a place. Use `kinds:` to override (`bank`, `home`, `worn`, `place` or `city`). A file with only `locations:` works as before, and `kinds:` is kept when Johri rewrites the file.
+
+### Tallies — `tallies.yaml`
+
+Every locker visit saved from the Tally page (`/tally/<place>`) is appended here. The file is created on the first tally.
+
+```yaml
+- date: "2026-12-28T09:30:00.000Z"
+  location: Axis Bank Locker
+  present: [gold-necklace-set, diamond-ring]
+  missing: [silver-coin]
+  note: Checked with the bank manager   # optional
+```
+
+Johri uses it for "last tally" dates per place, "seen 12 Dec" on each piece, and the Needs attention panel (a piece needs a tally if its place was never counted, was last counted over 180 days ago, or the piece was missing last time).
+
 ### Price ledger — `prices.ledger`
 
 Tracks historical metal prices. The app uses this to calculate current value and plot value-over-time charts.
@@ -317,7 +344,19 @@ Johri-From: Home Locker
 Johri-To: Axis Bank Locker
 ```
 
-One save can hold several actions. Each starts with its own `Johri-Action` line, and the subject shows the most important one with ` (+N more)`. Priority: add, delete, move, bill, photo, update, others.
+A locker tally looks like this:
+
+```
+Tally: Axis Bank Locker, 12 of 13 present
+
+Johri-Action: tally
+Johri-Location: Axis Bank Locker
+Johri-Present: 12
+Johri-Missing: gold-necklace-set
+Johri-Note: Checked with the bank manager
+```
+
+One save can hold several actions. Each starts with its own `Johri-Action` line, and the subject shows the most important one with ` (+N more)`. Priority: add, delete, move, bill, photo, update, tally, others.
 
 | Action | Subject | Trailers |
 | --- | --- | --- |
@@ -328,6 +367,7 @@ One save can hold several actions. Each starts with its own `Johri-Action` line,
 | update | `Update: <name>, <fields>` | Article, Fields |
 | delete | `Delete: <name>` | Article |
 | prices | `Prices: GOLD, SILVER on 2026-12-28` | Metals |
+| tally | `Tally: <place>, <n> of <total> present` (or `all <total> present`) | Location, Present, Missing (one line per missing piece), Note |
 | locations | `Locations: add <name>` or `Locations: update list` | Location |
 | edit | `Edit: <path>` | Path |
 
