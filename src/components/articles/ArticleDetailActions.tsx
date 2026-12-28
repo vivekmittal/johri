@@ -46,7 +46,7 @@ export default function ArticleDetailActions({ article }: ArticleDetailActionsPr
           type="button"
           onClick={() => setEditorOpen(true)}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80"
-          style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--base)', color: 'var(--muted)', border: '1px solid var(--line)' }}
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
@@ -57,7 +57,7 @@ export default function ArticleDetailActions({ article }: ArticleDetailActionsPr
           type="button"
           onClick={() => setDeleteConfirm(true)}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80"
-          style={{ background: 'var(--bg-secondary)', color: 'var(--red)', border: '1px solid var(--border)' }}
+          style={{ background: 'var(--base)', color: 'var(--danger)', border: '1px solid var(--line)' }}
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -81,14 +81,14 @@ export default function ArticleDetailActions({ article }: ArticleDetailActionsPr
         >
           <div
             className="w-full max-w-sm rounded-xl p-6 space-y-4"
-            style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--panel)', border: '1px solid var(--line)' }}
           >
-            <h3 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+            <h3 className="text-base font-semibold" style={{ color: 'var(--text)' }}>
               Delete Article
             </h3>
-            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+            <p className="text-sm" style={{ color: 'var(--muted)' }}>
               Are you sure you want to delete{' '}
-              <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+              <span style={{ color: 'var(--text)', fontWeight: 600 }}>
                 {article.name}
               </span>
               ? This cannot be undone.
@@ -99,7 +99,7 @@ export default function ArticleDetailActions({ article }: ArticleDetailActionsPr
                 onClick={() => setDeleteConfirm(false)}
                 disabled={deleting}
                 className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
-                style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+                style={{ background: 'var(--base)', color: 'var(--muted)', border: '1px solid var(--line)' }}
               >
                 Cancel
               </button>
@@ -108,7 +108,7 @@ export default function ArticleDetailActions({ article }: ArticleDetailActionsPr
                 onClick={handleDelete}
                 disabled={deleting}
                 className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
-                style={{ background: 'var(--red)', color: '#fff' }}
+                style={{ background: 'var(--danger)', color: 'var(--base)' }}
               >
                 {deleting ? 'Deleting…' : 'Delete'}
               </button>

@@ -18,12 +18,12 @@ const METAL_OPTIONS: MetalType[] = ['GOLD', 'SILVER', 'PLATINUM', 'DIAMOND'];
 const KARAT_OPTIONS = [24, 22, 18, 14];
 
 const inputStyle: React.CSSProperties = {
-  background: 'var(--bg-secondary)',
-  borderColor: 'var(--border)',
-  color: 'var(--text-primary)',
+  background: 'var(--base)',
+  borderColor: 'var(--line)',
+  color: 'var(--text)',
 };
 
-const inputClass = 'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-(--gold) transition-colors';
+const inputClass = 'w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-(--cyan) transition-colors';
 
 function emptyMetal(): MetalComponent & { _id: number } {
   return { _id: Date.now() + Math.random(), metal: 'GOLD', karat: 22, weight_grams: 0 };
@@ -240,24 +240,24 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
       <div
         className="w-full max-w-2xl rounded-xl flex flex-col"
         style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
+          background: 'var(--panel)',
+          border: '1px solid var(--line)',
           maxHeight: '90vh',
         }}
       >
         {/* Header */}
         <div
           className="flex items-center justify-between px-6 py-4 flex-shrink-0"
-          style={{ borderBottom: '1px solid var(--border)' }}
+          style={{ borderBottom: '1px solid var(--line)' }}
         >
-          <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+          <h2 className="text-base font-semibold" style={{ color: 'var(--text)' }}>
             {isEdit ? 'Edit Article' : 'Add Article'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg transition-opacity hover:opacity-70"
-            style={{ color: 'var(--text-secondary)' }}
+            style={{ color: 'var(--muted)' }}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -269,8 +269,8 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
         <div className="overflow-y-auto flex-1 px-6 py-5 space-y-5">
           {/* Name */}
           <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-              Name <span style={{ color: 'var(--red)' }}>*</span>
+            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--muted)' }}>
+              Name <span style={{ color: 'var(--danger)' }}>*</span>
             </label>
             <input
               type="text"
@@ -284,8 +284,8 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
 
           {/* Type */}
           <div>
-            <label className="block text-xs font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
-              Type <span style={{ color: 'var(--red)' }}>*</span>
+            <label className="block text-xs font-medium mb-2" style={{ color: 'var(--muted)' }}>
+              Type <span style={{ color: 'var(--danger)' }}>*</span>
             </label>
             <div className="flex flex-wrap gap-2">
               {TYPE_OPTIONS.map((t) => (
@@ -294,9 +294,9 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                     type="checkbox"
                     checked={types.includes(t)}
                     onChange={() => toggleType(t)}
-                    className="accent-(--gold)"
+                    className="accent-(--cyan)"
                   />
-                  <span className="text-sm capitalize" style={{ color: 'var(--text-primary)' }}>{t}</span>
+                  <span className="text-sm capitalize" style={{ color: 'var(--text)' }}>{t}</span>
                 </label>
               ))}
             </div>
@@ -304,7 +304,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
 
           {/* Purchase Date */}
           <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--muted)' }}>
               Purchase Date
             </label>
             <input
@@ -318,8 +318,8 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
 
           {/* Location */}
           <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-              Location <span style={{ color: 'var(--red)' }}>*</span>
+            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--muted)' }}>
+              Location <span style={{ color: 'var(--danger)' }}>*</span>
             </label>
             {locationMode === 'select' ? (
               <select
@@ -358,7 +358,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                   onClick={handleAddLocation}
                   disabled={addingLocation || !newLocationInput.trim()}
                   className="px-3 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
-                  style={{ background: 'var(--gold)', color: '#0F1623' }}
+                  style={{ background: 'var(--cyan)', color: 'var(--base)' }}
                 >
                   Add
                 </button>
@@ -366,7 +366,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                   type="button"
                   onClick={() => { setLocationMode('select'); setNewLocationInput(''); }}
                   className="px-3 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80"
-                  style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+                  style={{ background: 'var(--base)', color: 'var(--muted)', border: '1px solid var(--line)' }}
                 >
                   Cancel
                 </button>
@@ -377,14 +377,14 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
           {/* Metal Composition */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+              <label className="text-xs font-medium" style={{ color: 'var(--muted)' }}>
                 Metal Composition
               </label>
               <button
                 type="button"
                 onClick={addMetal}
                 className="text-xs px-3 py-1 rounded-lg font-medium transition-opacity hover:opacity-80"
-                style={{ background: 'var(--bg-secondary)', color: 'var(--gold)', border: '1px solid var(--border)' }}
+                style={{ background: 'var(--base)', color: 'var(--cyan)', border: '1px solid var(--line)' }}
               >
                 + Add Metal
               </button>
@@ -395,7 +395,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                 <div
                   key={metal._id}
                   className="rounded-lg p-3 space-y-2"
-                  style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}
+                  style={{ background: 'var(--base)', border: '1px solid var(--line)' }}
                 >
                   <div className="flex items-center gap-2">
                     <select
@@ -412,7 +412,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                       type="button"
                       onClick={() => removeMetal(metal._id)}
                       className="p-1.5 rounded-lg transition-opacity hover:opacity-70"
-                      style={{ color: 'var(--red)' }}
+                      style={{ color: 'var(--danger)' }}
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -423,7 +423,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                   {metal.metal === 'GOLD' && (
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>Karat</label>
+                        <label className="block text-xs mb-1" style={{ color: 'var(--muted)' }}>Karat</label>
                         <select
                           value={metal.karat ?? 22}
                           onChange={(e) => updateMetal(metal._id, { karat: parseInt(e.target.value) })}
@@ -436,7 +436,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>Weight (grams)</label>
+                        <label className="block text-xs mb-1" style={{ color: 'var(--muted)' }}>Weight (grams)</label>
                         <input
                           type="number"
                           value={metal.weight_grams ?? ''}
@@ -453,7 +453,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
 
                   {metal.metal === 'SILVER' && (
                     <div>
-                      <label className="block text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>Weight (grams)</label>
+                      <label className="block text-xs mb-1" style={{ color: 'var(--muted)' }}>Weight (grams)</label>
                       <input
                         type="number"
                         value={metal.weight_grams ?? ''}
@@ -470,7 +470,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                   {metal.metal === 'PLATINUM' && (
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>Purity (%)</label>
+                        <label className="block text-xs mb-1" style={{ color: 'var(--muted)' }}>Purity (%)</label>
                         <input
                           type="number"
                           value={metal.purity ?? ''}
@@ -483,7 +483,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                         />
                       </div>
                       <div>
-                        <label className="block text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>Weight (grams)</label>
+                        <label className="block text-xs mb-1" style={{ color: 'var(--muted)' }}>Weight (grams)</label>
                         <input
                           type="number"
                           value={metal.weight_grams ?? ''}
@@ -501,7 +501,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                   {metal.metal === 'DIAMOND' && (
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>Clarity</label>
+                        <label className="block text-xs mb-1" style={{ color: 'var(--muted)' }}>Clarity</label>
                         <input
                           type="text"
                           value={metal.clarity ?? ''}
@@ -512,7 +512,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                         />
                       </div>
                       <div>
-                        <label className="block text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>Weight (carats)</label>
+                        <label className="block text-xs mb-1" style={{ color: 'var(--muted)' }}>Weight (carats)</label>
                         <input
                           type="number"
                           value={metal.weight_carats ?? ''}
@@ -529,7 +529,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
 
                   {/* Purchase price for this metal */}
                   <div>
-                    <label className="block text-xs mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    <label className="block text-xs mb-1" style={{ color: 'var(--muted)' }}>
                       Amount Paid (INR)
                     </label>
                     <input
@@ -549,9 +549,9 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
             {/* Derived total */}
             {metals.length > 0 && (
               <div className="flex justify-end mt-2">
-                <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                <span className="text-xs" style={{ color: 'var(--muted)' }}>
                   Total paid:&nbsp;
-                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  <span className="font-semibold" style={{ color: 'var(--text)' }}>
                     ₹{metals.reduce((s, m) => s + (m.purchase_price ?? 0), 0).toLocaleString('en-IN')}
                   </span>
                 </span>
@@ -561,7 +561,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
 
           {/* Photo */}
           <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--muted)' }}>
               Photo
             </label>
             <PhotoUploader articleName={name} currentPhotoUrl={currentPhotoUrl} onChange={handlePhotoChange} />
@@ -569,30 +569,30 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
 
           {/* Invoice */}
           <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--muted)' }}>
               Invoice / Bill
             </label>
 
             {/* Has uploaded invoice */}
             {typeof invoiceFilename === 'string' && (
               <div className="flex items-center gap-3 rounded-lg px-3 py-2.5"
-                style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
+                style={{ background: 'var(--base)', border: '1px solid var(--line)' }}>
                 <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                   style={{ color: 'var(--green)' }}>
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                     d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                <span className="flex-1 text-sm truncate" style={{ color: 'var(--text-primary)' }}>
+                <span className="flex-1 text-sm truncate" style={{ color: 'var(--text)' }}>
                   {invoiceFilename}
                 </span>
                 <a href={`/api/invoices/${invoiceFilename}`} target="_blank" rel="noopener noreferrer"
                   className="text-xs px-2 py-1 rounded transition-opacity hover:opacity-80"
-                  style={{ color: 'var(--gold)' }}>
+                  style={{ color: 'var(--cyan)' }}>
                   View
                 </a>
                 <button type="button" onClick={() => setInvoiceFilename(undefined)}
                   className="text-xs px-2 py-1 rounded transition-opacity hover:opacity-80"
-                  style={{ color: 'var(--red)' }}>
+                  style={{ color: 'var(--danger)' }}>
                   Remove
                 </button>
               </div>
@@ -601,16 +601,16 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
             {/* Explicitly marked no bill */}
             {invoiceFilename === null && (
               <div className="flex items-center gap-3 rounded-lg px-3 py-2.5"
-                style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}>
+                style={{ background: 'var(--base)', border: '1px solid var(--line)' }}>
                 <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                  style={{ color: 'var(--red)' }}>
+                  style={{ color: 'var(--danger)' }}>
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                     d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
                 </svg>
-                <span className="flex-1 text-sm" style={{ color: 'var(--text-primary)' }}>No Bill</span>
+                <span className="flex-1 text-sm" style={{ color: 'var(--text)' }}>No Bill</span>
                 <button type="button" onClick={() => setInvoiceFilename(undefined)}
                   className="text-xs px-2 py-1 rounded transition-opacity hover:opacity-80"
-                  style={{ color: 'var(--text-secondary)' }}>
+                  style={{ color: 'var(--muted)' }}>
                   Undo
                 </button>
               </div>
@@ -622,7 +622,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                 <button type="button" disabled={invoiceUploading}
                   onClick={() => invoiceInputRef.current?.click()}
                   className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
-                  style={{ background: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
+                  style={{ background: 'var(--base)', color: 'var(--text)', border: '1px solid var(--line)' }}>
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                       d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -632,14 +632,14 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
                 <button type="button"
                   onClick={() => setInvoiceFilename(null)}
                   className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80"
-                  style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}>
+                  style={{ background: 'var(--base)', color: 'var(--muted)', border: '1px solid var(--line)' }}>
                   No Bill
                 </button>
               </div>
             )}
 
             {invoiceError && (
-              <p className="mt-1 text-xs" style={{ color: 'var(--red)' }}>{invoiceError}</p>
+              <p className="mt-1 text-xs" style={{ color: 'var(--danger)' }}>{invoiceError}</p>
             )}
 
             <input
@@ -657,7 +657,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+            <label className="block text-xs font-medium mb-1.5" style={{ color: 'var(--muted)' }}>
               Notes
             </label>
             <textarea
@@ -673,7 +673,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
           {error && (
             <div
               className="rounded-lg px-4 py-3 text-sm"
-              style={{ background: 'rgba(224,82,82,0.1)', color: 'var(--red)', border: '1px solid rgba(224,82,82,0.3)' }}
+              style={{ background: 'rgba(255,176,161,0.1)', color: 'var(--danger)', border: '1px solid rgba(255,176,161,0.3)' }}
             >
               {error}
             </div>
@@ -683,14 +683,14 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
         {/* Footer */}
         <div
           className="flex items-center justify-end gap-3 px-6 py-4 flex-shrink-0"
-          style={{ borderTop: '1px solid var(--border)' }}
+          style={{ borderTop: '1px solid var(--line)' }}
         >
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
             className="px-4 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
-            style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+            style={{ background: 'var(--base)', color: 'var(--muted)', border: '1px solid var(--line)' }}
           >
             Cancel
           </button>
@@ -699,7 +699,7 @@ export default function ArticleEditorModal({ article, onSave, onClose }: Article
             onClick={handleSave}
             disabled={saving}
             className="px-5 py-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
-            style={{ background: 'var(--gold)', color: '#0F1623' }}
+            style={{ background: 'var(--cyan)', color: 'var(--base)' }}
           >
             {saving ? 'Saving…' : 'Save'}
           </button>

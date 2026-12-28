@@ -35,12 +35,12 @@ function CustomTooltip({
     return (
       <div
         className="rounded-lg px-3 py-2 text-sm shadow-xl"
-        style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border)' }}
+        style={{ background: 'var(--base)', border: '1px solid var(--line)' }}
       >
-        <p className="mb-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
+        <p className="mb-1 text-xs" style={{ color: 'var(--muted)' }}>
           {label}
         </p>
-        <p className="font-semibold" style={{ color: 'var(--gold)' }}>
+        <p className="font-semibold" style={{ color: 'var(--cyan)' }}>
           {formatINR(payload[0].value)}
         </p>
       </div>
@@ -58,7 +58,7 @@ function formatYAxis(value: number): string {
 export default function ArticleValueChart({ data, purchasePrice }: ArticleValueChartProps) {
   if (!data || data.length === 0) {
     return (
-      <div className="flex items-center justify-center h-48" style={{ color: 'var(--text-secondary)' }}>
+      <div className="flex items-center justify-center h-48" style={{ color: 'var(--muted)' }}>
         No price history available
       </div>
     );
@@ -67,19 +67,19 @@ export default function ArticleValueChart({ data, purchasePrice }: ArticleValueC
   return (
     <ResponsiveContainer width="100%" height={260}>
       <LineChart data={data} margin={{ top: 10, right: 20, left: 20, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
         <XAxis
           dataKey="date"
-          tick={{ fill: 'var(--text-secondary)', fontSize: 11 }}
+          tick={{ fill: 'var(--muted)', fontSize: 11 }}
           tickLine={false}
-          axisLine={{ stroke: 'var(--border)' }}
+          axisLine={{ stroke: 'var(--line)' }}
           tickFormatter={(v: string) => {
             const d = new Date(v);
             return `${d.toLocaleString('default', { month: 'short' })} '${String(d.getFullYear()).slice(2)}`;
           }}
         />
         <YAxis
-          tick={{ fill: 'var(--text-secondary)', fontSize: 11 }}
+          tick={{ fill: 'var(--muted)', fontSize: 11 }}
           tickLine={false}
           axisLine={false}
           tickFormatter={formatYAxis}
@@ -87,11 +87,11 @@ export default function ArticleValueChart({ data, purchasePrice }: ArticleValueC
         <Tooltip content={<CustomTooltip />} />
         <ReferenceLine
           y={purchasePrice}
-          stroke="var(--text-secondary)"
+          stroke="var(--muted)"
           strokeDasharray="4 4"
           label={{
             value: 'Cost',
-            fill: 'var(--text-secondary)',
+            fill: 'var(--muted)',
             fontSize: 11,
             position: 'insideTopRight',
           }}
@@ -99,10 +99,10 @@ export default function ArticleValueChart({ data, purchasePrice }: ArticleValueC
         <Line
           type="monotone"
           dataKey="value"
-          stroke="var(--gold)"
+          stroke="var(--cyan)"
           strokeWidth={2}
-          dot={{ fill: 'var(--gold)', r: 3 }}
-          activeDot={{ r: 5, fill: 'var(--gold-light)' }}
+          dot={{ fill: 'var(--cyan)', r: 3 }}
+          activeDot={{ r: 5, fill: 'var(--cyan)' }}
         />
       </LineChart>
     </ResponsiveContainer>

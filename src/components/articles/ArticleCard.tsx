@@ -3,7 +3,8 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { ArticleWithValue } from '@/types';
 import Badge from '@/components/ui/Badge';
-import { formatINR, formatPct } from '@/lib/format';
+import { formatINR } from '@/lib/format';
+import { metalSummary } from '@/lib/register';
 
 interface ArticleCardProps {
   article: ArticleWithValue;
@@ -12,30 +13,29 @@ interface ArticleCardProps {
 }
 
 const METAL_COLORS: Record<string, string> = {
-  GOLD: '#C9A84C',
-  SILVER: '#A8B4C8',
-  PLATINUM: '#7B92B0',
-  DIAMOND: '#81D4FA',
+  GOLD: '#ffcc87',
+  SILVER: '#a0acc2',
+  PLATINUM: '#bbabfc',
+  DIAMOND: '#83e5f5',
 };
 
 export default function ArticleCard({ article, onEdit, onDelete }: ArticleCardProps) {
   const router = useRouter();
-  const isPositive = article.gain_loss >= 0;
   const uniqueMetals = Array.from(new Set(article.metals.map((m) => m.metal)));
 
   return (
     <div
-      className="rounded-xl border overflow-hidden cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-lg"
+      className="rounded-lg border overflow-hidden cursor-pointer transition-colors hover:border-(--line-strong)"
       style={{
-        background: 'var(--bg-card)',
-        borderColor: 'var(--border)',
+        background: 'var(--panel)',
+        borderColor: 'var(--line)',
       }}
       onClick={() => router.push(`/articles/${article.id}`)}
     >
       {/* Photo or placeholder */}
       <div
         className="relative h-40 w-full flex items-center justify-center"
-        style={{ background: 'var(--bg-secondary)' }}
+        style={{ background: 'var(--base)' }}
       >
         {article.photo ? (
           <Image
@@ -59,7 +59,7 @@ export default function ArticleCard({ article, onEdit, onDelete }: ArticleCardPr
                 d="M12 3l2.5 5.5L21 9.5l-4.5 4.5 1 6.5L12 17.5 6.5 20.5l1-6.5L3 9.5l6.5-.5L12 3z"
               />
             </svg>
-            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            <span className="text-xs" style={{ color: 'var(--muted)' }}>
               No photo
             </span>
           </div>
@@ -85,7 +85,7 @@ export default function ArticleCard({ article, onEdit, onDelete }: ArticleCardPr
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onEdit(); }}
                 className="w-7 h-7 rounded-md flex items-center justify-center transition-opacity hover:opacity-90"
-                style={{ background: 'rgba(15,22,35,0.75)', color: 'var(--gold)' }}
+                style={{ background: 'rgba(16,21,34,0.8)', color: 'var(--cyan)' }}
                 title="Edit"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -98,7 +98,7 @@ export default function ArticleCard({ article, onEdit, onDelete }: ArticleCardPr
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onDelete(); }}
                 className="w-7 h-7 rounded-md flex items-center justify-center transition-opacity hover:opacity-90"
-                style={{ background: 'rgba(15,22,35,0.75)', color: 'var(--red)' }}
+                style={{ background: 'rgba(16,21,34,0.8)', color: 'var(--danger)' }}
                 title="Delete"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -112,67 +112,33 @@ export default function ArticleCard({ article, onEdit, onDelete }: ArticleCardPr
 
       {/* Content */}
       <div className="p-4">
-        <h3 className="font-semibold text-sm mb-2 truncate" style={{ color: 'var(--text-primary)' }}>
+        <h3 className="font-semibold text-[15px] tracking-tight truncate" style={{ color: 'var(--text)' }}>
           {article.name}
         </h3>
 
-        {/* Type badges */}
-        <div className="flex flex-wrap gap-1 mb-3">
+        {/* Location */}
+        <p className="mt-0.5 text-[13px] truncate" style={{ color: article.location ? 'var(--cyan)' : 'var(--muted)' }}>
+          {article.location || 'No location'}
+        </p>
+
+        {/* Metal and weight */}
+        <p className="mt-2 text-[13px]" style={{ color: 'var(--text)' }}>
+          {metalSummary(article) || '—'}
+        </p>
+
+        {/* Chips */}
+        <div className="flex flex-wrap gap-1 mt-3">
           {article.type.map((t) => (
             <Badge key={t} label={t} />
           ))}
+          {typeof article.invoice === 'string' && <Badge label="bill" variant="green" />}
+          {article.invoice === null && <Badge label="no bill" variant="red" />}
         </div>
 
-        {/* Invoice status */}
-        {'invoice' in article && (
-          <div className="flex items-center gap-1 mb-1">
-            {typeof article.invoice === 'string' ? (
-              <span className="text-xs px-1.5 py-0.5 rounded"
-                style={{ background: 'rgba(76,175,130,0.15)', color: 'var(--green)' }}>
-                ✓ Invoice
-              </span>
-            ) : article.invoice === null ? (
-              <span className="text-xs px-1.5 py-0.5 rounded"
-                style={{ background: 'rgba(224,82,82,0.15)', color: 'var(--red)' }}>
-                No Bill
-              </span>
-            ) : null}
-          </div>
-        )}
-
-        {/* Location */}
-        {article.location && (
-          <div className="flex items-center gap-1 mb-3">
-            <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: 'var(--text-secondary)' }}>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{article.location}</span>
-          </div>
-        )}
-
-        {/* Value */}
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="text-xs mb-0.5" style={{ color: 'var(--text-secondary)' }}>
-              Current Value
-            </p>
-            <p className="text-lg font-bold" style={{ color: 'var(--gold)' }}>
-              {formatINR(article.current_value)}
-            </p>
-          </div>
-          <div className="text-right">
-            <p
-              className="text-sm font-semibold"
-              style={{ color: isPositive ? 'var(--green)' : 'var(--red)' }}
-            >
-              {formatPct(article.gain_loss_pct)}
-            </p>
-            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-              vs {formatINR(article.purchase_price)}
-            </p>
-          </div>
-        </div>
+        {/* Value, secondary */}
+        <p className="mt-3 font-mono text-[11px]" style={{ color: 'var(--muted)' }}>
+          worth {formatINR(article.current_value)}
+        </p>
       </div>
     </div>
   );

@@ -1,216 +1,119 @@
-import { DashboardSummary } from '@/types';
+import Link from 'next/link';
 import Header from '@/components/layout/Header';
-import Card from '@/components/ui/Card';
-import NetworthCard from '@/components/dashboard/NetworthCard';
-import XIRRCard from '@/components/dashboard/XIRRCard';
-import NetworthHistoryChart from '@/components/dashboard/NetworthHistoryChart';
-import MetalDistributionChart from '@/components/dashboard/MetalDistributionChart';
-import { formatINR, formatPct } from '@/lib/format';
-import { getArticles, getEnrichedPriceHistory } from '@/lib/data';
-import {
-  getLatestPrices,
-  getArticleValue,
-  computeXIRR,
-  computeNetworthHistory,
-  computeMetalDistribution,
-} from '@/lib/calculator';
+import ActivityList from '@/components/register/ActivityList';
+import Thumb from '@/components/register/Thumb';
+import { getArticles, getLocations } from '@/lib/data';
+import { getActivity, formatDay } from '@/lib/activity';
+import { computeTotals, groupByLocation, NO_LOCATION } from '@/lib/register';
 
 // Data is read from the filesystem (the data repo), which Next's cache can't
 // track. Render on every request so edits show up without a server restart.
 export const dynamic = 'force-dynamic';
 
-async function getSummary(): Promise<DashboardSummary | null> {
-  try {
-    const articles = await getArticles();
-    const priceHistory = await getEnrichedPriceHistory(articles);
-    const latestPrices = getLatestPrices(priceHistory);
-
-    const total_invested = articles.reduce((s, a) => s + a.purchase_price, 0);
-    const current_value = articles.reduce((s, a) => s + getArticleValue(a, latestPrices), 0);
-    const total_gain_loss = current_value - total_invested;
-    const total_gain_loss_pct = total_invested > 0 ? (total_gain_loss / total_invested) * 100 : 0;
-
-    const today = new Date();
-    const xirrArticles = articles.filter(
-      (a) => a.purchase_price > 0 && getArticleValue(a, latestPrices) > 0
-    );
-    const xirrCurrentValue = xirrArticles.reduce((s, a) => s + getArticleValue(a, latestPrices), 0);
-    const cashflows = [
-      ...xirrArticles.map((a) => ({ date: new Date(a.purchase_date), amount: -a.purchase_price })),
-      { date: today, amount: xirrCurrentValue },
-    ];
-    const xirr = computeXIRR(cashflows);
-
-    const metal_distribution = computeMetalDistribution(articles, latestPrices);
-    const networth_history = computeNetworthHistory(articles, priceHistory);
-
-    const invoice_summary = { with_invoice: 0, without_invoice: 0, not_tagged: 0 };
-    for (const a of articles) {
-      const val = Math.round(getArticleValue(a, latestPrices));
-      if (a.invoice === null) invoice_summary.without_invoice += val;
-      else if (typeof a.invoice === 'string') invoice_summary.with_invoice += val;
-      else invoice_summary.not_tagged += val;
-    }
-
-    return {
-      total_invested: Math.round(total_invested),
-      current_value: Math.round(current_value),
-      total_gain_loss: Math.round(total_gain_loss),
-      total_gain_loss_pct: Math.round(total_gain_loss_pct * 100) / 100,
-      xirr: xirr !== null ? Math.round(xirr * 10000) / 10000 : null,
-      metal_distribution,
-      networth_history,
-      invoice_summary,
-    };
-  } catch {
-    return null;
-  }
-}
-
-export default async function DashboardPage() {
-  const summary = await getSummary();
-
-  if (!summary) {
-    return (
-      <div>
-        <Header title="Dashboard" subtitle="Your jewelry portfolio at a glance" />
-        <div
-          className="rounded-xl p-8 text-center"
-          style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}
-        >
-          <p style={{ color: 'var(--text-secondary)' }}>
-            Unable to load data. Make sure DATA_PATH is configured correctly and contains valid article files.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  const isPositive = summary.total_gain_loss >= 0;
-
+function Stat({ label, value, unit }: { label: string; value: string | number; unit?: string }) {
   return (
     <div>
+      <div className="eyebrow">{label}</div>
+      <div className="mt-1 font-mono text-xl">
+        {value}
+        {unit && <span className="ml-1 text-xs" style={{ color: 'var(--muted)' }}>{unit}</span>}
+      </div>
+    </div>
+  );
+}
+
+export default async function RegisterPage() {
+  const [articles, known] = await Promise.all([
+    getArticles(),
+    getLocations().catch(() => [] as string[]),
+  ]);
+  const names = Object.fromEntries(articles.map((a) => [a.id, a.name]));
+  const activity = await getActivity({ limit: 30, names });
+  const totals = computeTotals(articles);
+  const groups = groupByLocation(articles, known);
+  const placeCount = groups.filter((g) => g.name !== NO_LOCATION && g.pieces.length > 0).length;
+  const lastChange = activity.entries[0]?.date;
+
+  return (
+    <div className="space-y-12">
       <Header
-        title="Dashboard"
-        subtitle="Your jewelry portfolio at a glance"
+        title="Register"
+        subtitle={`${totals.pieces} piece${totals.pieces === 1 ? '' : 's'} in ${placeCount} place${placeCount === 1 ? '' : 's'}${lastChange ? ` · last change ${formatDay(lastChange)}` : ''}`}
       />
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-        <NetworthCard
-          current_value={summary.current_value}
-          total_invested={summary.total_invested}
-          total_gain_loss={summary.total_gain_loss}
-          total_gain_loss_pct={summary.total_gain_loss_pct}
-        />
+      <section className="-mt-4 flex flex-wrap gap-x-10 gap-y-5">
+        <Stat label="Pieces" value={totals.pieces} />
+        {totals.goldByKarat.map((g) => (
+          <Stat key={g.karat} label={`Gold ${g.karat ? `${g.karat}K` : ''}`.trim()} value={g.grams} unit="g" />
+        ))}
+        {totals.diamondCarats > 0 && <Stat label="Diamond" value={totals.diamondCarats} unit="ct" />}
+        {totals.silverGrams > 0 && <Stat label="Silver" value={totals.silverGrams} unit="g" />}
+        {totals.platinumGrams > 0 && <Stat label="Platinum" value={totals.platinumGrams} unit="g" />}
+        <Stat label="With bill" value={totals.withBill} />
+        <Stat label="No bill" value={totals.noBill} />
+        <Stat label="Not tagged" value={totals.notTagged} />
+      </section>
 
-        {/* Invested card */}
-        <Card>
-          <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>
-            Total Invested
-          </p>
-          <p className="text-3xl font-bold mb-1" style={{ color: 'var(--text-primary)' }}>
-            {formatINR(summary.total_invested)}
-          </p>
-          <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Across all articles
-          </p>
-        </Card>
-
-        {/* Gain/Loss card */}
-        <Card>
-          <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>
-            Gain / Loss
-          </p>
-          <p
-            className="text-3xl font-bold mb-1"
-            style={{ color: isPositive ? 'var(--green)' : 'var(--red)' }}
-          >
-            {isPositive ? '+' : ''}{formatINR(summary.total_gain_loss)}
-          </p>
-          <p
-            className="text-sm font-medium"
-            style={{ color: isPositive ? 'var(--green)' : 'var(--red)' }}
-          >
-            {formatPct(summary.total_gain_loss_pct)}
-          </p>
-        </Card>
-
-        <XIRRCard xirr={summary.xirr} />
-      </div>
-
-      {/* Invoice breakdown */}
-      <Card className="mb-6">
-        <h2 className="text-sm font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>
-          Invoice Coverage
-        </h2>
-        <div className="grid grid-cols-3 gap-4">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>
-              With Invoice
-            </p>
-            <p className="text-xl font-bold" style={{ color: 'var(--green)' }}>
-              {formatINR(summary.invoice_summary.with_invoice)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>
-              No Bill
-            </p>
-            <p className="text-xl font-bold" style={{ color: 'var(--red)' }}>
-              {formatINR(summary.invoice_summary.without_invoice)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: 'var(--text-secondary)' }}>
-              Not Tagged
-            </p>
-            <p className="text-xl font-bold" style={{ color: 'var(--text-secondary)' }}>
-              {formatINR(summary.invoice_summary.not_tagged)}
-            </p>
-          </div>
+      <section>
+        <div className="mb-4 flex items-baseline justify-between">
+          <h2>Locations</h2>
+          <Link href="/locations" className="hover-link text-sm" style={{ color: 'var(--muted)' }}>
+            Details
+          </Link>
         </div>
-        {/* Progress bar */}
-        {summary.current_value > 0 && (
-          <div className="mt-4 flex rounded-full overflow-hidden h-2" style={{ background: 'var(--bg-secondary)' }}>
-            {summary.invoice_summary.with_invoice > 0 && (
-              <div
-                style={{
-                  width: `${(summary.invoice_summary.with_invoice / summary.current_value) * 100}%`,
-                  background: 'var(--green)',
-                }}
-              />
-            )}
-            {summary.invoice_summary.without_invoice > 0 && (
-              <div
-                style={{
-                  width: `${(summary.invoice_summary.without_invoice / summary.current_value) * 100}%`,
-                  background: 'var(--red)',
-                }}
-              />
-            )}
-          </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {groups.map((g) => (
+            <div
+              key={g.name}
+              className="rounded-lg border p-5"
+              style={{ background: 'var(--panel)', borderColor: 'var(--line)' }}
+            >
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className="text-[15px] font-semibold tracking-tight">{g.name}</h3>
+                <span className="chip">{g.pieces.length} pcs</span>
+              </div>
+              <div className="mt-1 font-mono text-[11px]" style={{ color: 'var(--muted)' }}>
+                {g.goldGrams} g gold
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {g.pieces.slice(0, 8).map((a) => (
+                  <Link key={a.id} href={`/articles/${a.id}`} title={a.name}>
+                    <Thumb photo={a.photo} name={a.name} />
+                  </Link>
+                ))}
+                {g.pieces.length > 8 && (
+                  <Link
+                    href="/locations"
+                    className="flex h-11 items-center px-1 font-mono text-[11px]"
+                    style={{ color: 'var(--muted)' }}
+                  >
+                    +{g.pieces.length - 8}
+                  </Link>
+                )}
+                {g.pieces.length === 0 && (
+                  <span className="text-[13px]" style={{ color: 'var(--muted)' }}>Empty</span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <div className="mb-5 flex items-baseline justify-between">
+          <h2>Activity</h2>
+          <Link href="/activity" className="hover-link text-sm" style={{ color: 'var(--muted)' }}>
+            Full history
+          </Link>
+        </div>
+        {activity.available ? (
+          <ActivityList entries={activity.entries} showAuthor={activity.multipleAuthors} />
+        ) : (
+          <p className="text-sm" style={{ color: 'var(--muted)' }}>
+            History is not available. The data folder is not a git repository.
+          </p>
         )}
-      </Card>
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        {/* Networth history — takes 2/3 width */}
-        <Card className="xl:col-span-2">
-          <h2 className="text-sm font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>
-            Portfolio Value Over Time
-          </h2>
-          <NetworthHistoryChart data={summary.networth_history} />
-        </Card>
-
-        {/* Metal distribution — takes 1/3 width */}
-        <Card>
-          <h2 className="text-sm font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>
-            Metal Distribution
-          </h2>
-          <MetalDistributionChart data={summary.metal_distribution} />
-        </Card>
-      </div>
+      </section>
     </div>
   );
 }
