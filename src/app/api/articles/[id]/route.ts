@@ -8,6 +8,7 @@ import {
   computeArticleMetalValueHistory,
   computeArticleMetalValues,
 } from '@/lib/calculator';
+import { isValidStem } from '@/lib/safe-path';
 import { ArticleWithValue } from '@/types';
 
 export async function GET(
@@ -60,6 +61,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  if (!isValidStem(id)) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
   try {
     const { article } = await request.json();
     const toSave = { ...article, id };
@@ -85,6 +87,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  if (!isValidStem(id)) return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
   try {
     await deleteArticle(id);
     return NextResponse.json({ ok: true });

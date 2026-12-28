@@ -6,6 +6,7 @@ import { kindOf } from './locations';
 import { parseArticle, parsePricesLedger } from './parser';
 import { config } from './config';
 import { deriveMetalPricesFromArticles } from './calculator';
+import { isValidStem } from './safe-path';
 import { commitData } from './git';
 import { describeArticleChange, formatCommit, locationsAction, rawUpdateAction } from './commit-message';
 
@@ -37,6 +38,7 @@ export async function getArticles(): Promise<Article[]> {
 }
 
 export async function getArticleById(id: string): Promise<Article | null> {
+  if (!isValidStem(id)) return null;
   const articlesDir = path.join(DATA_PATH, 'articles');
   const candidates = [`${id}.yaml`, `${id}.yml`];
 
@@ -93,7 +95,8 @@ export async function writeArticle(article: Article): Promise<Article> {
   await fs.mkdir(articlesDir, { recursive: true });
 
   // Generate id if not set
-  let id = article.id || slugify(article.name);
+  let id = article.id || slugify(article.name) || `article-${Date.now()}`;
+  if (!isValidStem(id)) throw new Error(`Invalid article id: ${id}`);
 
   // If creating new (no id on incoming article), check for slug collisions
   if (!article.id) {
@@ -233,6 +236,7 @@ export async function addLocation(location: string): Promise<string[]> {
 
 // Delete article YAML and its photo
 export async function deleteArticle(id: string): Promise<void> {
+  if (!isValidStem(id)) throw new Error(`Invalid article id: ${id}`);
   const articlesDir = path.join(config.data_path, 'articles');
   const before = await getArticleById(id);
   // Try both .yaml and .yml

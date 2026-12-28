@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { config } from '@/lib/config';
 import { commitData, CommitError } from '@/lib/git';
+import { assertDirectlyIn, safeStem } from '@/lib/safe-path';
 import { billAction, formatCommit } from '@/lib/commit-message';
 
 // POST /api/invoices/upload
@@ -11,25 +12,32 @@ export async function POST(request: Request) {
   try {
     const formData = await request.formData();
     const file = formData.get('invoice') as Blob | null;
-    const name = (formData.get('name') as string | null) || `invoice-${Date.now()}`;
+    const name = safeStem(formData.get('name')) || `invoice-${Date.now()}`;
 
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
 
     const invoicesDir = path.join(config.data_path, 'articles', 'invoices');
+
+    // Only bills and receipts: PDF or common image types.
+    const ALLOWED = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp']);
+    const byMime: Record<string, string> = {
+      'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp',
+    };
+    const fileName = typeof (file as File).name === 'string' ? (file as File).name : '';
+    const nameExt = path.extname(fileName).toLowerCase();
+    const ext = byMime[file.type] ?? (file.type ? '' : nameExt);
+    if (!ALLOWED.has(ext) || (nameExt && !ALLOWED.has(nameExt))) {
+      return NextResponse.json({ error: 'Only PDF, JPG, PNG or WEBP files are allowed' }, { status: 400 });
+    }
     await fs.mkdir(invoicesDir, { recursive: true });
 
-    // Detect extension from mime type
-    const mime = file.type || 'application/octet-stream';
-    const ext = mime === 'application/pdf' ? '.pdf'
-      : mime.startsWith('image/png') ? '.png'
-      : mime.startsWith('image/') ? '.jpg'
-      : '.pdf';
-
     const filename = `${name}${ext}`;
+    const target = path.join(invoicesDir, filename);
+    assertDirectlyIn(invoicesDir, target);
     const buffer = Buffer.from(await file.arrayBuffer());
-    await fs.writeFile(path.join(invoicesDir, filename), buffer);
+    await fs.writeFile(target, buffer);
     await commitData(formatCommit([billAction(name, filename)]));
 
     return NextResponse.json({ filename });

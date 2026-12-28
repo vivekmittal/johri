@@ -8,6 +8,7 @@ import {
   describeArticleChange, describePricesChange, editAction, formatCommit,
   locationsAction, rawUpdateAction, CommitAction,
 } from '@/lib/commit-message';
+import { resolveDataFile } from '@/lib/safe-path';
 import { Article } from '@/types';
 
 function parseYaml(text: string): Article | null {
@@ -42,11 +43,7 @@ function describeFileEdit(rel: string, oldText: string | null, newText: string):
 
 const DATA_PATH = config.data_path;
 
-function resolveSafe(filePath: string): string | null {
-  const resolved = path.resolve(DATA_PATH, filePath);
-  if (!resolved.startsWith(path.resolve(DATA_PATH))) return null;
-  return resolved;
-}
+const resolveSafe = resolveDataFile;
 
 // GET /api/files/content?path=articles/gold-necklace.yaml
 export async function GET(request: Request) {

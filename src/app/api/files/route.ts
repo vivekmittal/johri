@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { config } from '@/lib/config';
 import { commitData, CommitError } from '@/lib/git';
+import { resolveDataFile } from '@/lib/safe-path';
 import { editAction, formatCommit } from '@/lib/commit-message';
 
 const DATA_PATH = config.data_path;
@@ -51,9 +52,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'filename is required' }, { status: 400 });
     }
 
-    // Sanitize: only allow files inside DATA_PATH, no path traversal
-    const resolved = path.resolve(DATA_PATH, filename);
-    if (!resolved.startsWith(path.resolve(DATA_PATH))) {
+    // Only the known data files may be created
+    const resolved = resolveDataFile(filename);
+    if (!resolved) {
       return NextResponse.json({ error: 'Invalid path' }, { status: 400 });
     }
 
