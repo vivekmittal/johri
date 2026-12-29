@@ -1,5 +1,7 @@
 import { ActivityEntry } from '@/lib/activity';
 import { LocationKind } from '@/types';
+import DayTimeline from '@/components/ui/DayTimeline';
+import { calendarDayParts } from '@/lib/format';
 import MoveRow from './MoveRow';
 import TallyRow from './TallyRow';
 import ActionRow from './ActionRow';
@@ -15,12 +17,12 @@ function rowsFor(
   const rows: Row[] = [];
   e.moves.forEach((m, i) => rows.push({
     key: `mv-${m.id}-${i}`,
-    node: <MoveRow move={m} kinds={kinds} photo={photos[m.id]} hidePiece={hidePieces} />,
+    node: <MoveRow move={m} kinds={kinds} photo={photos[m.id]} hidePiece={hidePieces} showDate={false} />,
   }));
-  e.tallies.forEach((t, i) => rows.push({ key: `ty-${i}`, node: <TallyRow tally={t} date={e.date} /> }));
+  e.tallies.forEach((t, i) => rows.push({ key: `ty-${i}`, node: <TallyRow tally={t} /> }));
   e.actions.forEach((a, i) => rows.push({
     key: `ac-${i}`,
-    node: <ActionRow {...a} date={e.date} hidePiece={hidePieces} />,
+    node: <ActionRow {...a} hidePiece={hidePieces} />,
   }));
   if (!e.structured) {
     // Older commits without trailers: show what the file list says.
@@ -31,16 +33,16 @@ function rowsFor(
         key: `ch-${c.kind}-${c.id}-${i}`,
         node: <ActionRow
           action={c.status === 'added' && c.kind === 'article' ? 'add' : c.status === 'removed' && c.kind === 'article' ? 'delete' : KIND_ACTION[c.kind]}
-          id={c.id} name={c.name} date={e.date} hidePiece={hidePieces}
+          id={c.id} name={c.name} hidePiece={hidePieces}
         />,
       }));
     e.notes.forEach((n, i) => rows.push({
       key: `nt-${i}`,
-      node: <ActionRow action={n.startsWith('Prices') ? 'prices' : n.startsWith('Locations') ? 'locations' : 'edit'} detail={n} date={e.date} />,
+      node: <ActionRow action={n.startsWith('Prices') ? 'prices' : n.startsWith('Locations') ? 'locations' : 'edit'} detail={n} />,
     }));
   }
   if (rows.length === 0) {
-    rows.push({ key: 'msg', node: <ActionRow action="edit" detail={e.message} date={e.date} /> });
+    rows.push({ key: 'msg', node: <ActionRow action="edit" detail={e.message} /> });
   }
   if (showAuthor) {
     rows.push({
@@ -52,13 +54,14 @@ function rowsFor(
 }
 
 export default function ActivityList({
-  entries, showAuthor, hidePieces, kinds = {}, photos = {},
+  entries, showAuthor, hidePieces, kinds = {}, photos = {}, compact,
 }: {
   entries: ActivityEntry[];
   showAuthor: boolean;
   hidePieces?: boolean; // used on a single article page, where the piece is obvious
   kinds?: Record<string, LocationKind>;
   photos?: Record<string, string>;
+  compact?: boolean; // for narrow columns
 }) {
   if (entries.length === 0) {
     return (
@@ -67,15 +70,24 @@ export default function ActivityList({
       </p>
     );
   }
-  return (
-    <ol className="space-y-2">
-      {entries.map((e) => (
-        <li key={e.hash} className="space-y-1.5">
+  // Commit dates are calendar days ("2026-12-28"), so they are grouped as written.
+  const byDay = new Map<string, ActivityEntry[]>();
+  for (const e of entries) {
+    const list = byDay.get(e.date);
+    if (list) list.push(e);
+    else byDay.set(e.date, [e]);
+  }
+  const days = [...byDay.entries()]
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([date, list]) => ({
+      parts: calendarDayParts(date),
+      node: list.map((e) => (
+        <div key={e.hash} className="space-y-1.5">
           {rowsFor(e, kinds, photos, hidePieces, showAuthor).map((r) => (
             <div key={r.key}>{r.node}</div>
           ))}
-        </li>
-      ))}
-    </ol>
-  );
+        </div>
+      )),
+    }));
+  return <DayTimeline days={days} gapLabel="with no activity" compact={compact} />;
 }

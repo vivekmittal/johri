@@ -263,11 +263,18 @@ Photos and invoices are uploaded via the UI and saved here automatically.
 
 ### Dashboard
 
-- **Current Value** — total market value of all articles at latest prices
-- **XIRR** — annualised return across your portfolio
-- **Invoice Coverage** — breakdown of how much jewellery (by value) has an invoice vs. no bill vs. untagged
-- **Portfolio Value Over Time** — line chart using your price history
-- **Metal Distribution** — pie chart of value by metal type
+The home page. **Start a tally** comes first: each place that holds pieces, with its piece count, when it was last counted (longest uncounted first) and a button to start. The same list tops the Tallies page. Below it are search, gold and bill figures, attention lists, recent moves and activity. On narrow screens the tabs are behind the menu button.
+
+### Value
+
+- **Current value**: every piece that can be valued, at the latest rate for each metal
+- **Total invested**: every piece with a purchase price
+- **Gain / loss**: only pieces that have both; **XIRR** also needs a purchase date
+- **Rates used**: each metal's rate, its date, and whether it comes from the price ledger or is estimated from purchases, with a warning after 30 days
+- **Portfolio value over time**: ends at today's value; pieces with no purchase date are counted on every day
+- **Invoice coverage** and **metal distribution**
+
+Rates come from `prices.ledger`. Before a metal's first ledger entry (and for a metal with no entry at all), the rate is estimated from what was paid for pieces. Once a metal is in the ledger, a new purchase does not change other pieces' values. Without a ledger entry it can, so add rates for every metal you hold.
 
 ### Articles
 
@@ -276,6 +283,14 @@ Browse all articles as cards. Each card shows the current value, gain/loss %, lo
 Click a card to see the detail view:
 - Per-metal composition table with **Paid / Now / +/−** columns for each component
 - Value-over-time chart with one line per metal (so you can see how gold's contribution moved separately from diamond's)
+
+### Tallies
+
+The **Tallies** tab answers "what was tallied, when and where". **Timeline** (the default, and the same layout used for Activity) shows visits newest first, grouped by day in your time zone, with month headings and a note where more than 30 days passed between tallies; each visit lists every piece checked. **By piece** lists every current piece with its last tallied date and age, place, result and visit count; never-tallied pieces are marked, and you can filter by status, current location and name, or sort by last tallied. A piece's own page has the same history under **Tally history**.
+
+### Cards per row
+
+On the Articles and Locations pages, **Per row** sets how many cards sit in a row (3 to 6, default 5) on wide screens. The choice is remembered in the browser. Narrower screens show 1, 2 or 3; 5 and 6 apply from 1280px wide, with 4 at most below that.
 
 ### Adding / editing articles
 

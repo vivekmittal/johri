@@ -5,20 +5,18 @@ import MoveRow from '@/components/register/MoveRow';
 import { AttentionPanel, BillRing, FlowsRows, GoldWherePanel, MomentsRow, Panel, PureGoldPanel } from '@/components/register/Panels';
 import PieceCard from '@/components/pieces/PieceCard';
 import FilterBar from '@/components/pieces/FilterBar';
-import LocationChip from '@/components/ui/LocationChip';
-import { VaultIcon } from '@/components/ui/Icons';
+import StartTally from '@/components/tally/StartTally';
 import { getActivity } from '@/lib/activity';
-import { formatDay, formatShortDay } from '@/lib/format';
+import { formatDay } from '@/lib/format';
 import { computeFlows, dateDaysAgo } from '@/lib/flows';
 import { loadPieceData } from '@/lib/pieces';
-import { locationSlug } from '@/lib/locations';
 import { computeMoments, computeStats } from '@/lib/stats';
 
 // Data is read from the filesystem (the data repo), which Next's cache can't
 // track. Render on every request so edits show up without a server restart.
 export const dynamic = 'force-dynamic';
 
-export default async function RegisterPage() {
+export default async function DashboardPage() {
   const d = await loadPieceData();
   const activity = await getActivity({ limit: 300, names: d.names });
   const stats = computeStats(d.pieces, d.kinds);
@@ -42,23 +40,21 @@ export default async function RegisterPage() {
   }
   const recent = recentIds.slice(0, 4).map((id) => byId.get(id)!);
 
-  const locationTiles = d.locations
-    .map((l) => ({ ...l, count: d.pieces.filter((p) => p.location === l.name).length }))
-    .filter((l) => l.count > 0);
-
   const types = Array.from(new Set(d.pieces.flatMap((p) => p.type))).sort();
 
   return (
     <div className="space-y-10">
       <div>
         <Header
-          title="Register"
+          title="Dashboard"
           subtitle={`${stats.pieces} piece${stats.pieces === 1 ? '' : 's'} in ${placeCount} place${placeCount === 1 ? '' : 's'}${lastChange ? ` · last change ${formatDay(lastChange)}` : ''}`}
         />
         <div className="-mt-4">
-          <FilterBar basePath="/articles" compact types={types} metals={[]} locations={d.locationNames} />
+          <StartTally locations={d.locations} pieces={d.pieces} />
         </div>
       </div>
+
+      <FilterBar basePath="/articles" compact types={types} metals={[]} locations={d.locationNames} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <PureGoldPanel stats={stats} />
@@ -85,39 +81,6 @@ export default async function RegisterPage() {
           )}
         </Panel>
       </div>
-
-      <section>
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2>Locations</h2>
-          <Link href="/locations" className="hover-link text-sm" style={{ color: 'var(--muted)' }}>All pieces by location</Link>
-        </div>
-        {locationTiles.length === 0 ? (
-          <p className="text-sm" style={{ color: 'var(--muted)' }}>No piece has a location yet.</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {locationTiles.map((l) => (
-              <div key={l.name} className="flex flex-col gap-3 rounded-xl border p-4" style={{ background: 'var(--panel)', borderColor: 'var(--line)' }}>
-                <div className="flex items-center justify-between gap-2">
-                  <LocationChip name={l.name} kind={l.kind} />
-                  <span className="font-mono text-[12px]">{l.count} {l.count === 1 ? 'piece' : 'pieces'}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px]" style={{ color: 'var(--muted)' }}>
-                    {l.lastTally ? `last tally ${formatShortDay(l.lastTally)}` : 'never tallied'}
-                  </span>
-                  <Link
-                    href={`/tally/${locationSlug(l.name)}`}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium"
-                    style={{ color: 'var(--cyan)' }}
-                  >
-                    <VaultIcon size={15} /> Start tally
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
 
       {recent.length > 0 && (
         <section>

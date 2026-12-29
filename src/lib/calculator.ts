@@ -55,6 +55,7 @@ export function deriveMetalPricesFromArticles(articles: Article[]): PriceEntry[]
           metal: m.metal,
           price: Math.round(price),
           currency: 'INR',
+          source: 'derived',
         });
       }
     }
@@ -64,16 +65,42 @@ export function deriveMetalPricesFromArticles(articles: Article[]): PriceEntry[]
 }
 
 /**
+ * Joins the ledger with prices estimated from purchases. Once a metal has ledger
+ * prices, estimates are only used for days before its first one, so a new
+ * purchase never revalues other pieces. Metals with no ledger entry use estimates.
+ */
+export function mergePriceHistory(ledger: PriceEntry[], derived: PriceEntry[]): PriceEntry[] {
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const first = new Map<string, string>(); // metal -> first ledger day
+  for (const e of ledger) {
+    const d = day(e.date);
+    const known = first.get(e.metal);
+    if (!known || d < known) first.set(e.metal, d);
+  }
+  const estimates = derived.filter((e) => {
+    const from = first.get(e.metal);
+    return !from || day(e.date) < from;
+  });
+  return [...estimates, ...ledger];
+}
+
+/**
+ * Returns the newest price entry for each metal.
+ */
+export function getLatestEntries(entries: PriceEntry[]): Map<string, PriceEntry> {
+  const map = new Map<string, PriceEntry>();
+  // Sort oldest first so later entries overwrite earlier ones
+  for (const entry of [...entries].sort((a, b) => a.date.getTime() - b.date.getTime())) {
+    map.set(entry.metal, entry);
+  }
+  return map;
+}
+
+/**
  * Returns the most recent price for each metal from the full price history.
  */
 export function getLatestPrices(entries: PriceEntry[]): Map<string, number> {
-  const map = new Map<string, number>();
-  // Sort oldest first so later entries overwrite earlier ones
-  const sorted = [...entries].sort((a, b) => a.date.getTime() - b.date.getTime());
-  for (const entry of sorted) {
-    map.set(entry.metal, entry.price);
-  }
-  return map;
+  return new Map([...getLatestEntries(entries)].map(([metal, e]) => [metal, e.price]));
 }
 
 /**
@@ -183,35 +210,39 @@ export function computeXIRR(
 // Networth history
 // ---------------------------------------------------------------------------
 
+export function isDated(article: Article): boolean {
+  return !isNaN(new Date(article.purchase_date).getTime());
+}
+
 /**
- * Computes portfolio value at each price-change date.
- * Only includes articles that have been purchased on or before that date.
+ * The points of a value history: each earlier price-change day, then today at the
+ * latest prices, so a chart always ends on the current value.
+ */
+function historyPoints(priceHistory: PriceEntry[], now: Date) {
+  const today = now.toISOString().slice(0, 10);
+  const times = Array.from(new Set(priceHistory.map((e) => e.date.getTime())))
+    .sort((a, b) => a - b)
+    .filter((t) => new Date(t).toISOString().slice(0, 10) < today);
+  const points = times.map((t) => ({ date: new Date(t), prices: getPricesAsOf(priceHistory, new Date(t)) }));
+  if (priceHistory.length > 0) points.push({ date: now, prices: getLatestPrices(priceHistory) });
+  return points;
+}
+
+// A piece with no purchase date is counted on every day.
+const owned = (a: Article, date: Date) => !isDated(a) || new Date(a.purchase_date) <= date;
+
+/**
+ * Computes portfolio value at each price-change date and today.
  */
 export function computeNetworthHistory(
   articles: Article[],
-  priceHistory: PriceEntry[]
+  priceHistory: PriceEntry[],
+  now = new Date()
 ): ValuePoint[] {
-  // Collect unique dates from price history
-  const uniqueDates = Array.from(
-    new Set(priceHistory.map((e) => e.date.getTime()))
-  )
-    .sort((a, b) => a - b)
-    .map((t) => new Date(t));
-
-  return uniqueDates.map((date) => {
-    const prices = getPricesAsOf(priceHistory, date);
-    const purchasedArticles = articles.filter(
-      (a) => new Date(a.purchase_date) <= date
-    );
-    const value = purchasedArticles.reduce(
-      (sum, a) => sum + getArticleValue(a, prices),
-      0
-    );
-    return {
-      date: date.toISOString().split('T')[0],
-      value: Math.round(value),
-    };
-  });
+  return historyPoints(priceHistory, now).map(({ date, prices }) => ({
+    date: date.toISOString().split('T')[0],
+    value: Math.round(articles.filter((a) => owned(a, date)).reduce((s, a) => s + getArticleValue(a, prices), 0)),
+  }));
 }
 
 // ---------------------------------------------------------------------------
@@ -249,52 +280,30 @@ export function computeMetalDistribution(
 // ---------------------------------------------------------------------------
 
 /**
- * Computes the value of a single article at each date in the price history
- * where a price exists for at least one of its metals, and the article has
- * already been purchased.
+ * Total value of one article at each price-change date (from its purchase) and today.
  */
 export function computeArticleValueHistory(
   article: Article,
-  priceHistory: PriceEntry[]
+  priceHistory: PriceEntry[],
+  now = new Date()
 ): ValuePoint[] {
-  const purchaseDate = new Date(article.purchase_date);
-
-  const uniqueDates = Array.from(
-    new Set(priceHistory.map((e) => e.date.getTime()))
-  )
-    .sort((a, b) => a - b)
-    .map((t) => new Date(t))
-    .filter((d) => d >= purchaseDate);
-
-  return uniqueDates.map((date) => {
-    const prices = getPricesAsOf(priceHistory, date);
-    const value = getArticleValue(article, prices);
-    return {
-      date: date.toISOString().split('T')[0],
-      value: Math.round(value),
-    };
-  });
+  return historyPoints(priceHistory, now).filter(({ date }) => owned(article, date)).map(({ date, prices }) => ({
+    date: date.toISOString().split('T')[0],
+    value: Math.round(getArticleValue(article, prices)),
+  }));
 }
 
 /**
  * Per-metal value history for an article.
- * Returns one point per price-change date with a value for each metal component.
+ * Returns one point per price-change date (from its purchase) and one for today.
  * Metals with missing prices on a given date carry forward the last known value.
  */
 export function computeArticleMetalValueHistory(
   article: Article,
-  priceHistory: PriceEntry[]
+  priceHistory: PriceEntry[],
+  now = new Date()
 ): MetalValuePoint[] {
-  const purchaseDate = new Date(article.purchase_date);
-  const uniqueDates = Array.from(
-    new Set(priceHistory.map((e) => e.date.getTime()))
-  )
-    .sort((a, b) => a - b)
-    .map((t) => new Date(t))
-    .filter((d) => d >= purchaseDate);
-
-  return uniqueDates.map((date) => {
-    const prices = getPricesAsOf(priceHistory, date);
+  return historyPoints(priceHistory, now).filter(({ date }) => owned(article, date)).map(({ date, prices }) => {
     const point: MetalValuePoint = { date: date.toISOString().split('T')[0], total: 0 };
     for (const metal of article.metals) {
       const val = Math.round(getMetalValue(metal, prices));

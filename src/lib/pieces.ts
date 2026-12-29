@@ -28,7 +28,7 @@ export async function loadPieceData(): Promise<PieceData> {
     getTallies(),
   ]);
   const kinds = await getLocationKinds(locationNames);
-  let latest = {} as ReturnType<typeof getLatestPrices>;
+  let latest: ReturnType<typeof getLatestPrices> = new Map();
   try {
     latest = getLatestPrices(await getEnrichedPriceHistory(articles));
   } catch {
@@ -50,6 +50,8 @@ export async function loadPieceData(): Promise<PieceData> {
     'no-location': attention.noLocation,
     'not-tallied': attention.notTallied,
     'missing-last-tally': attention.missingLastTally,
+    'no-price': pieces.filter((p) => !(p.purchase_price > 0)).map((p) => p.id),
+    'not-valued': pieces.filter((p) => !(p.current_value > 0)).map((p) => p.id),
   };
   const locations: LocationSummary[] = locationNames.map((name) => ({
     name,

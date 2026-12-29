@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { LocationKind } from '@/types';
-import { formatShortDay } from '@/lib/format';
+import LocalTime from '@/components/ui/LocalTime';
 import Thumb from '@/components/register/Thumb';
 import LocationChip from '@/components/ui/LocationChip';
 import { CheckIcon } from '@/components/ui/Icons';
@@ -76,7 +76,7 @@ export default function TallyClient({
         )}
         <div className="flex justify-center gap-3">
           <Link href="/" className="rounded-lg px-4 py-2 text-sm font-medium" style={{ background: 'var(--cyan)', color: 'var(--base)' }}>
-            Back to register
+            Back to dashboard
           </Link>
           <Link href="/locations" className="rounded-lg border px-4 py-2 text-sm font-medium" style={{ borderColor: 'var(--line-strong)' }}>
             Locations
@@ -93,7 +93,7 @@ export default function TallyClient({
         <div className="flex flex-wrap items-center gap-3">
           <LocationChip name={location} kind={kind} />
           <span className="font-mono text-[12px]" style={{ color: 'var(--muted)' }}>
-            {lastTally ? `last tally ${formatShortDay(lastTally)}` : 'never tallied'}
+            {lastTally ? <>last tally <LocalTime iso={lastTally} short /></> : 'never tallied'}
           </span>
         </div>
       </div>

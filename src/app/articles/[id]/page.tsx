@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArticleWithValue, ValuePoint, MetalValuePoint, MetalCurrentValue } from '@/types';
+import { ArticleWithValue, MetalValuePoint, MetalCurrentValue } from '@/types';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import ArticleMetalChart from '@/components/articles/ArticleMetalChart';
@@ -14,14 +14,16 @@ import { getArticleById, getArticles, getEnrichedPriceHistory, getLocations, get
 import Trail from '@/components/register/Trail';
 import { buildTrail } from '@/lib/flows';
 import { getTallies } from '@/lib/tally';
-import { indexTallies } from '@/lib/tally-calc';
-import { formatShortDay } from '@/lib/format';
+import { visitsByPiece } from '@/lib/tally-calc';
+import LocalTime, { TallyDate } from '@/components/ui/LocalTime';
+import LocationChip from '@/components/ui/LocationChip';
+import { inferKind } from '@/lib/locations';
 import {
   getLatestPrices,
   getArticleValue,
-  computeArticleValueHistory,
   computeArticleMetalValueHistory,
   computeArticleMetalValues,
+  isDated,
 } from '@/lib/calculator';
 
 // Data is read from the filesystem (the data repo), which Next's cache can't
@@ -30,7 +32,6 @@ export const dynamic = 'force-dynamic';
 
 interface ArticleDetailResponse {
   article: ArticleWithValue;
-  history: ValuePoint[];
   metalHistory: MetalValuePoint[];
   metalValues: MetalCurrentValue[];
 }
@@ -51,7 +52,6 @@ async function getArticleDetail(id: string): Promise<ArticleDetailResponse | nul
 
     return {
       article: { ...article, current_value, gain_loss, gain_loss_pct },
-      history: computeArticleValueHistory(article, priceHistory),
       metalHistory: computeArticleMetalValueHistory(article, priceHistory),
       metalValues: computeArticleMetalValues(article, latestPrices),
     };
@@ -97,13 +97,17 @@ export default async function ArticleDetailPage({
   const { article, metalHistory, metalValues } = data;
   const activity = await getActivity({ limit: 100, articleId: article.id, names: { [article.id]: article.name } });
   const isPositive = article.gain_loss >= 0;
+  // Gain needs both a price paid and a value.
+  const comparable = article.purchase_price > 0 && article.current_value > 0;
+  const gainColor = !comparable ? 'var(--muted)' : isPositive ? 'var(--green)' : 'var(--danger)';
   const locationNames = await getLocations().catch(() => [] as string[]);
   const kinds = await getLocationKinds(locationNames);
   const trail = buildTrail(
     activity.entries.flatMap((e) => e.moves.filter((m) => m.id === article.id)),
     article.purchase_date, article.location,
   );
-  const lastSeen = indexTallies(await getTallies()).lastSeen[article.id];
+  const visits = visitsByPiece(await getTallies()).get(article.id) ?? [];
+  const lastSeen = visits.find((v) => v.result === 'present')?.date;
 
   return (
     <div>
@@ -189,11 +193,11 @@ export default async function ArticleDetailPage({
               <div>
                 <p className="text-xs" style={{ color: 'var(--muted)' }}>Purchase Date</p>
                 <p className="text-sm font-medium mt-0.5" style={{ color: 'var(--text)' }}>
-                  {new Date(article.purchase_date).toLocaleDateString('en-IN', {
+                  {isDated(article) ? new Date(article.purchase_date).toLocaleDateString('en-IN', {
                     day: 'numeric',
                     month: 'long',
                     year: 'numeric',
-                  })}
+                  }) : 'Not recorded'}
                 </p>
               </div>
               <div>
@@ -287,8 +291,28 @@ export default async function ArticleDetailPage({
             <Trail stops={trail} kinds={kinds} />
             {article.location && (
               <p className="mt-4 font-mono text-[11px]" style={{ color: 'var(--muted)' }}>
-                {lastSeen ? `last seen in a tally on ${formatShortDay(lastSeen)}` : 'never tallied'}
+                {lastSeen ? <>last seen in a tally on <LocalTime iso={lastSeen} short /></> : visits.length ? 'never seen in a tally' : 'never tallied'}
               </p>
+            )}
+          </Card>
+
+          {/* Tallies */}
+          <Card>
+            <h2 className="mb-4">Tally history</h2>
+            {visits.length === 0 ? (
+              <p className="text-sm" style={{ color: 'var(--muted)' }}>This piece has not been listed in any tally yet.</p>
+            ) : (
+              <ol className="space-y-2">
+                {visits.map((v, i) => (
+                  <li key={`${v.date}-${i}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border px-3 py-2.5"
+                    style={{ borderColor: v.result === 'present' ? 'var(--line)' : 'var(--danger)' }}>
+                    <span className="w-28"><TallyDate iso={v.date} /></span>
+                    <LocationChip name={v.location} kind={kinds[v.location] ?? inferKind(v.location)} />
+                    <span className="chip" style={{ color: v.result === 'present' ? 'var(--green)' : 'var(--danger)' }}>{v.result}</span>
+                    {v.note && <span className="basis-full text-[13px]" style={{ color: 'var(--muted)' }}>{v.note}</span>}
+                  </li>
+                ))}
+              </ol>
             )}
           </Card>
 
@@ -296,7 +320,7 @@ export default async function ArticleDetailPage({
           <Card>
             <h2 className="mb-4">History</h2>
             {activity.available ? (
-              <ActivityList entries={activity.entries} showAuthor={activity.multipleAuthors} hidePieces kinds={kinds} photos={article.photo ? { [article.id]: article.photo } : {}} />
+              <ActivityList compact entries={activity.entries} showAuthor={activity.multipleAuthors} hidePieces kinds={kinds} photos={article.photo ? { [article.id]: article.photo } : {}} />
             ) : (
               <p className="text-sm" style={{ color: 'var(--muted)' }}>History is not available.</p>
             )}
@@ -319,9 +343,9 @@ export default async function ArticleDetailPage({
               </p>
               <p
                 className="font-mono text-base"
-                style={{ color: isPositive ? 'var(--green)' : 'var(--danger)' }}
+                style={{ color: gainColor }}
               >
-                {isPositive ? '+' : ''}{formatINR(article.gain_loss)}
+                {comparable ? `${isPositive ? '+' : ''}${formatINR(article.gain_loss)}` : '—'}
               </p>
             </Card>
             <Card>
@@ -330,9 +354,9 @@ export default async function ArticleDetailPage({
               </p>
               <p
                 className="font-mono text-base"
-                style={{ color: isPositive ? 'var(--green)' : 'var(--danger)' }}
+                style={{ color: gainColor }}
               >
-                {formatPct(article.gain_loss_pct)}
+                {comparable ? formatPct(article.gain_loss_pct) : '—'}
               </p>
             </Card>
           </div>
@@ -342,6 +366,11 @@ export default async function ArticleDetailPage({
             <h2 className="text-sm font-semibold mb-1" style={{ color: 'var(--text)' }}>
               Value Over Time
             </h2>
+            {!isDated(article) && (
+              <p className="text-xs mb-1" style={{ color: 'var(--muted)' }}>
+                No purchase date, so it is shown across the whole price history
+              </p>
+            )}
             {article.metals.length > 1 && (
               <p className="text-xs mb-3" style={{ color: 'var(--muted)' }}>
                 Each line shows one metal component&apos;s contribution

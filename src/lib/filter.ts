@@ -21,6 +21,8 @@ export const ATTENTION_LABEL: Record<string, string> = {
   'no-location': 'No location',
   'not-tallied': 'Not tallied',
   'missing-last-tally': 'Missing in last tally',
+  'no-price': 'No purchase price',
+  'not-valued': 'Not valued',
 };
 
 export function readFilters(get: (k: string) => string | null): FilterState {

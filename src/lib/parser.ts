@@ -33,10 +33,12 @@ export function parsePricesLedger(content: string): PriceEntry[] {
       const parts = line.trim().split(/\s+/);
       const [, date, time, metal, price, currency] = parts;
       return {
-        date: new Date(`${date.replace(/\//g, '-')}T${time}`),
+        // Read as UTC so the day matches purchase dates in every time zone.
+        date: new Date(`${date.replace(/\//g, '-')}T${time}Z`),
         metal,
         price: parseFloat(price),
         currency: currency || 'INR',
+        source: 'ledger' as const,
       };
     })
     .filter((e) => !isNaN(e.price));

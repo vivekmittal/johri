@@ -5,7 +5,7 @@ import { Article, LocationKind, PriceEntry } from '@/types';
 import { kindOf } from './locations';
 import { parseArticle, parsePricesLedger } from './parser';
 import { config } from './config';
-import { deriveMetalPricesFromArticles } from './calculator';
+import { deriveMetalPricesFromArticles, mergePriceHistory } from './calculator';
 import { isValidStem } from './safe-path';
 import { commitData } from './git';
 import { describeArticleChange, formatCommit, locationsAction, rawUpdateAction } from './commit-message';
@@ -67,20 +67,11 @@ export async function getPriceHistory(): Promise<PriceEntry[]> {
 }
 
 /**
- * Returns price history enriched with prices derived from article purchase data.
- *
- * Derived entries fill gaps where the ledger has no data (e.g. before the first
- * ledger entry). Explicit ledger entries always win — they are appended after
- * derived entries so they overwrite any same-date derived value in getPricesAsOf.
+ * The price history every valuation uses: the ledger, plus estimates from
+ * purchases where the ledger has nothing (see mergePriceHistory).
  */
 export async function getEnrichedPriceHistory(articles: Article[]): Promise<PriceEntry[]> {
-  const [ledger, derived] = await Promise.all([
-    getPriceHistory(),
-    Promise.resolve(deriveMetalPricesFromArticles(articles)),
-  ]);
-  // Derived first, ledger second — getPricesAsOf sorts by date and last wins,
-  // so ledger entries on the same date take precedence over derived ones.
-  return [...derived, ...ledger];
+  return mergePriceHistory(await getPriceHistory(), deriveMetalPricesFromArticles(articles));
 }
 
 // Generates a URL-safe id from a name

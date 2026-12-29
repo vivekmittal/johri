@@ -20,7 +20,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <TopNav />
-        <main className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 sm:py-10">
+        <main className="mx-auto w-full max-w-[1200px] has-[[data-wide]]:max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10">
           {children}
         </main>
       </body>

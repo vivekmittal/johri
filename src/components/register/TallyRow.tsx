@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { ActivityTally } from '@/lib/activity';
 import { VaultIcon } from '@/components/ui/Icons';
-import { formatDay } from '@/lib/format';
 
-export default function TallyRow({ tally, date }: { tally: ActivityTally; date: string }) {
+export default function TallyRow({ tally }: { tally: ActivityTally }) {
   const all = tally.missing.length === 0;
   return (
     <div
@@ -23,10 +22,12 @@ export default function TallyRow({ tally, date }: { tally: ActivityTally; date: 
           ))}
         </span>
       )}
+      <Link href="/tallies?view=visit" className="hover-link ml-auto text-[12px] underline underline-offset-2" style={{ color: 'var(--muted)' }}>
+        All tallies
+      </Link>
       {tally.note && (
         <span className="basis-full text-[13px]" style={{ color: 'var(--muted)' }}>{tally.note}</span>
       )}
-      <span className="ml-auto font-mono text-[11px]" style={{ color: 'var(--muted)' }}>{formatDay(date)}</span>
     </div>
   );
 }

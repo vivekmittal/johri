@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Article, LocationKind } from '@/types';
 import { metalSummary } from '@/lib/register';
-import { formatShortDay } from '@/lib/format';
+import LocalTime from '@/components/ui/LocalTime';
 import LocationChip from '@/components/ui/LocationChip';
 import { PencilIcon, TrashIcon } from '@/components/ui/Icons';
 
@@ -33,10 +33,13 @@ interface PieceCardProps {
   missing?: boolean;          // missing in its location's last tally
   onEdit?: () => void;
   onDelete?: () => void;
+  sizes?: string;             // image sizes, to match the grid the card sits in
 }
 
 // The one way a piece is shown: Register, Articles and Locations all use this.
-export default function PieceCard({ article, kind, seen, missing, onEdit, onDelete }: PieceCardProps) {
+export default function PieceCard({ article, kind, seen, missing, onEdit, onDelete,
+  sizes = '(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw',
+}: PieceCardProps) {
   const accent = accentOf(article);
   const bill =
     typeof article.invoice === 'string' ? { text: 'bill on file', color: 'var(--green)' }
@@ -55,7 +58,7 @@ export default function PieceCard({ article, kind, seen, missing, onEdit, onDele
               src={`/api/photos/${article.photo}`}
               alt={article.name}
               fill
-              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+              sizes={sizes}
               className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
           ) : (
@@ -96,7 +99,7 @@ export default function PieceCard({ article, kind, seen, missing, onEdit, onDele
                 {missing ? (
                   <span style={{ color: 'var(--danger)' }}>missing in last tally</span>
                 ) : (
-                  <span style={{ color: 'var(--muted)' }}>{seen ? `seen ${formatShortDay(seen)}` : 'never tallied'}</span>
+                  <span style={{ color: 'var(--muted)' }}>{seen ? <>seen <LocalTime iso={seen} short /></> : 'never tallied'}</span>
                 )}
               </>
             )}

@@ -3,9 +3,10 @@ import { formatXIRR } from '@/lib/format';
 
 interface XIRRCardProps {
   xirr: number | null;
+  pieces: number; // how many the rate covers
 }
 
-export default function XIRRCard({ xirr }: XIRRCardProps) {
+export default function XIRRCard({ xirr, pieces }: XIRRCardProps) {
   const isPositive = xirr !== null && xirr >= 0;
 
   return (
@@ -20,7 +21,7 @@ export default function XIRRCard({ xirr }: XIRRCardProps) {
         {formatXIRR(xirr)}
       </p>
       <p className="text-xs" style={{ color: 'var(--muted)' }}>
-        Extended Internal Rate of Return
+        Extended Internal Rate of Return, on {pieces} pieces with a price, value and date
       </p>
     </Card>
   );

@@ -5,12 +5,13 @@ import { ArticleWithValue, LocationKind } from '@/types';
 import { applyFilters, hasFilters } from '@/lib/filter';
 import { NO_LOCATION, goldGrams } from '@/lib/register';
 import { inferKind, locationSlug } from '@/lib/locations';
-import { formatShortDay } from '@/lib/format';
+import LocalTime from '@/components/ui/LocalTime';
 import ArticleEditorModal from '@/components/articles/ArticleEditorModal';
 import MoveRow, { MoveItem } from '@/components/register/MoveRow';
 import ConfirmDeleteDialog from '@/components/ui/ConfirmDeleteDialog';
 import { LocationIcon, VaultIcon } from '@/components/ui/Icons';
 import PieceCard from './PieceCard';
+import { PER_ROW_OPTIONS, PerRow, cardSizes, gridClass, usePerRow } from './usePerRow';
 import FilterBar, { useFilters } from './FilterBar';
 
 export interface LocationSummary {
@@ -64,6 +65,7 @@ export default function PiecesView({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [filters, setFilters] = useFilters();
+  const [perRow, setPerRow] = usePerRow();
   const view = filters.view === 'grid' || filters.view === 'location' ? filters.view : defaultView;
 
   const kinds = useMemo(() => {
@@ -137,6 +139,7 @@ export default function PiecesView({
     <PieceCard
       key={a.id}
       article={a}
+      sizes={cardSizes(perRow)}
       kind={a.location ? kinds[a.location] : undefined}
       seen={a.location ? seen[a.id] ?? null : undefined}
       missing={missing.has(a.id)}
@@ -146,9 +149,20 @@ export default function PiecesView({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-wide>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Toggle view={view} onChange={setView} />
+        <label className="ml-auto hidden items-center gap-2 text-sm lg:flex" style={{ color: 'var(--muted)' }}>
+          Per row
+          <select
+            value={perRow}
+            onChange={(e) => setPerRow(Number(e.target.value) as PerRow)}
+            className="rounded-lg border px-2 py-1.5 text-sm outline-none"
+            style={{ background: 'var(--panel)', borderColor: 'var(--line)', color: 'var(--text)' }}
+          >
+            {PER_ROW_OPTIONS.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
         <button
           type="button"
           onClick={openAdd}
@@ -176,7 +190,7 @@ export default function PiecesView({
           <p style={{ color: 'var(--muted)' }}>Nothing matches these filters.</p>
         </div>
       ) : view === 'grid' ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className={gridClass(perRow)}>
           {filtered.map(card)}
         </div>
       ) : (
@@ -194,7 +208,7 @@ export default function PiecesView({
                   <span className="font-mono text-[12px]" style={{ color: 'var(--amber)' }}>{s.gold} g gold</span>
                   {real && (
                     <span className="font-mono text-[12px]" style={{ color: 'var(--muted)' }}>
-                      {s.lastTally ? `last tally ${formatShortDay(s.lastTally)}` : 'never tallied'}
+                      {s.lastTally ? <>last tally <LocalTime iso={s.lastTally} short /></> : 'never tallied'}
                     </span>
                   )}
                   {real && s.list.length > 0 && (
@@ -210,7 +224,7 @@ export default function PiecesView({
                 {s.list.length === 0 ? (
                   <p className="text-sm" style={{ color: 'var(--muted)' }}>Nothing is kept here right now.</p>
                 ) : (
-                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  <div className={gridClass(perRow)}>
                     {s.list.map(card)}
                   </div>
                 )}

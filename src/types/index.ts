@@ -31,6 +31,7 @@ export interface PriceEntry {
   metal: string;
   price: number;           // INR per gram (or per carat for DIAMOND)
   currency: string;
+  source: 'ledger' | 'derived'; // derived = estimated from a piece's purchase
 }
 
 export interface ArticleWithValue extends Article {
@@ -83,6 +84,25 @@ export interface DashboardSummary {
   metal_distribution: MetalDistribution[];
   networth_history: ValuePoint[];
   invoice_summary: InvoiceSummary;
+  counts: {
+    pieces: number;
+    valued: number;    // have a current value
+    priced: number;    // have a purchase price
+    compared: number;  // both: what gain/loss covers
+    xirr: number;      // both, and a purchase date
+    undated: number;
+  };
+  compared_value: number;
+  compared_cost: number;
+  rates: MetalRate[];
+}
+
+export interface MetalRate {
+  metal: string;
+  price: number | null;
+  date: string | null;  // YYYY-MM-DD
+  source: PriceEntry['source'] | null;
+  stale: boolean;       // older than 30 days
 }
 
 // ── Locations and tallies ────────────────────────────────────────────────────
